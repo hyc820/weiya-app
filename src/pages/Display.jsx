@@ -631,6 +631,17 @@ function AuctionScene({ auction, remaining }) {
               filter: 'blur(70px)'
             }}
           />
+          <div
+            style={{
+              position: 'absolute',
+              width: 'min(340px, 68%)',
+              aspectRatio: '1',
+              borderRadius: '50%',
+              border: '1px solid rgba(255,209,102,.13)',
+              background: 'radial-gradient(circle, rgba(255,209,102,.07), rgba(255,209,102,0) 68%)',
+              boxShadow: '0 0 90px rgba(255,209,102,.08)'
+            }}
+          />
           {item.image_url ? (
             <img
               src={item.image_url}
