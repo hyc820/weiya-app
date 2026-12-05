@@ -517,7 +517,7 @@ function AuctionScene({ auction, remaining }) {
         <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4 }}>
           本件拍品
         </div>
-        <div style={{ fontSize: 'clamp(20px,2.2vw,38px)', fontWeight: 900, marginTop: 6 }}>
+        <div style={{ fontSize: 'clamp(26px,3.2vw,58px)', fontWeight: 900, marginTop: 6 }}>
           {item.item_name}
         </div>
 
@@ -554,10 +554,10 @@ function AuctionScene({ auction, remaining }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '2vw', marginTop: '4vh', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <MiniStat label="最高价" value={`${fmt(auction.stats?.highest_bid)} 分`} />
-          <MiniStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
-          <MiniStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1vw', marginTop: '4vh', width: 'min(980px, 92vw)' }}>
+          <BigStat label="最高价" value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
+          <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
+          <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
         </div>
       </div>
     )
@@ -595,59 +595,67 @@ function AuctionScene({ auction, remaining }) {
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 'clamp(26px,3vw,54px)', fontWeight: 900, lineHeight: 1.12 }}>
-              {item.item_name}
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                background: 'rgba(42,157,143,.18)',
+                color: '#7CE0D3',
+                border: '1px solid rgba(42,157,143,.55)',
+                borderRadius: 999,
+                padding: '6px 18px',
+                fontSize: 'clamp(16px,1.5vw,26px)',
+                fontWeight: 900
+              }}
+            >
+              <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#7CE0D3', display: 'inline-block' }} />
+              拍卖进行中
+            </span>
             {item.is_trial && (
-              <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '3px 12px', fontSize: 'clamp(10px,.9vw,14px)', fontWeight: 800 }}>
+              <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '5px 16px', fontSize: 'clamp(14px,1.2vw,22px)', fontWeight: 900 }}>
                 🧪 试拍
               </span>
             )}
           </div>
-          <div style={{ fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.5)', marginTop: 6 }}>
+
+          <div style={{ fontSize: 'clamp(40px,5.2vw,96px)', fontWeight: 900, lineHeight: 1.05, wordBreak: 'break-word' }}>
+            {item.item_name}
+          </div>
+          <div style={{ fontSize: 'clamp(16px,1.3vw,24px)', color: 'rgba(255,255,255,.5)', marginTop: 8 }}>
             起标 {fmt(item.base_points)} 分
             {item.description ? ` · ${item.description}` : ''}
           </div>
 
-          <div
-            style={{
-              marginTop: '2.2vh',
-              fontSize: 'clamp(44px,6vw,100px)',
-              fontWeight: 900,
-              fontVariantNumeric: 'tabular-nums',
-              color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
-              lineHeight: 1.05
-            }}
-          >
-            {remaining > 0 ? `${remaining}s` : '等待结标'}
-          </div>
-          <div style={{ fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.42)', marginBottom: '2vh' }}>
-            {remaining > 0 ? '距离截标' : '已到结束时间，等待主持人结标'}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw' }}>
-            <div className="dp-stat" style={{ border: '1px solid rgba(255,209,102,.35)', background: 'rgba(255,209,102,.1)' }}>
-              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>当前最高价</div>
-              <div style={{ fontSize: 'clamp(26px,3vw,52px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                {auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
-              </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginTop: '1.8vh' }}>
+            <div
+              style={{
+                fontSize: 'clamp(36px,4.4vw,82px)',
+                fontWeight: 900,
+                fontVariantNumeric: 'tabular-nums',
+                color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
+                lineHeight: 1.05
+              }}
+            >
+              {remaining > 0 ? remaining : 0}s
             </div>
-            <div className="dp-stat">
-              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价人数</div>
-              <div style={{ fontSize: 'clamp(24px,2.6vw,44px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                {fmt(auction.stats?.bidder_count)}
-              </div>
-            </div>
-            <div className="dp-stat">
-              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价总次数</div>
-              <div style={{ fontSize: 'clamp(24px,2.6vw,44px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                {fmt(auction.stats?.bid_count)}
-              </div>
+            <div style={{ fontSize: 'clamp(14px,1.2vw,20px)', color: 'rgba(255,255,255,.5)' }}>
+              剩余时间
             </div>
           </div>
 
-          <div style={{ marginTop: '1.4vh', fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.42)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw', marginTop: '1.6vh' }}>
+            <BigStat
+              label="当前最高价"
+              value={auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
+              highlight
+            />
+            <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
+            <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
+          </div>
+
+          <div style={{ marginTop: '1.4vh', fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.42)' }}>
             {auction.last_bid_at ? `最近出价 ${fmtTime(auction.last_bid_at)}` : '等待第一口价'}
           </div>
         </div>
@@ -661,6 +669,35 @@ function MiniStat({ label, value }) {
     <div className="dp-stat" style={{ minWidth: 90 }}>
       <div style={{ fontSize: 'clamp(9px,.8vw,13px)', opacity: 0.5, marginBottom: 2 }}>{label}</div>
       <div style={{ fontSize: 'clamp(15px,1.4vw,24px)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {value}
+      </div>
+    </div>
+  )
+}
+
+function BigStat({ label, value, highlight = false }) {
+  return (
+    <div
+      className="dp-stat"
+      style={{
+        border: highlight ? '1px solid rgba(255,209,102,.4)' : '1px solid rgba(255,255,255,.07)',
+        background: highlight ? 'rgba(255,209,102,.12)' : 'rgba(0,0,0,.2)',
+        padding: '1.6vh 1vw'
+      }}
+    >
+      <div style={{ fontSize: 'clamp(14px,1.2vw,22px)', opacity: 0.68, marginBottom: 6 }}>
+        {label}
+      </div>
+      <div
+        style={{
+          fontSize: highlight ? 'clamp(40px,5vw,92px)' : 'clamp(36px,4.4vw,82px)',
+          fontWeight: 900,
+          color: highlight ? '#FFD166' : '#fff',
+          lineHeight: 1.05,
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap'
+        }}
+      >
         {value}
       </div>
     </div>
