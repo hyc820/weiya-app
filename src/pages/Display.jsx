@@ -312,6 +312,8 @@ export default function Display() {
           .dp-root { overflow: auto; }
           .dp-scene { height: auto; min-height: 80vh; }
           .dp-two-col, .dp-auction { grid-template-columns: 1fr; }
+          .dp-auction-live { grid-template-columns: 1fr !important; gap: 2vh !important; }
+          .dp-auction-live > div:first-child { min-height: 32vh; }
         }
       `}</style>
 
@@ -594,10 +596,11 @@ function AuctionScene({ auction, remaining }) {
   return (
     <div className="dp-card" style={{ flex: 1, padding: '2.6vh 2.2vw' }}>
       <div
+        className="dp-auction-live"
         style={{
           display: 'grid',
-          gridTemplateColumns: '0.9fr 1.1fr',
-          gap: '2.2vw',
+          gridTemplateColumns: '0.82fr 1.18fr',
+          gap: '2vw',
           flex: 1,
           minHeight: 0,
           alignItems: 'stretch'
@@ -608,36 +611,39 @@ function AuctionScene({ auction, remaining }) {
           style={{
             position: 'relative',
             minHeight: 0,
-            borderRadius: 26,
-            border: '1px solid rgba(255,255,255,.09)',
-            background: 'linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.015))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '3vh',
-            boxSizing: 'border-box',
-            overflow: 'hidden'
+            padding: '2vh',
+            boxSizing: 'border-box'
           }}
         >
           <div
             style={{
               position: 'absolute',
-              width: '55%',
-              height: '55%',
+              width: '62%',
+              height: '62%',
               borderRadius: '50%',
-              background: 'rgba(255,209,102,.13)',
-              filter: 'blur(55px)'
+              background: 'rgba(255,209,102,.10)',
+              filter: 'blur(70px)'
             }}
           />
           {item.image_url ? (
             <img
               src={item.image_url}
               alt={item.item_name}
-              style={{ position: 'relative', maxHeight: '50vh', maxWidth: '100%', borderRadius: 20, objectFit: 'contain' }}
+              style={{
+                position: 'relative',
+                maxHeight: '56vh',
+                maxWidth: '100%',
+                borderRadius: 24,
+                objectFit: 'contain',
+                boxShadow: '0 20px 60px rgba(0,0,0,.35)'
+              }}
             />
           ) : (
-            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-              <div style={{ fontSize: 'clamp(90px,12vw,190px)', lineHeight: 1 }}>🎁</div>
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <div style={{ fontSize: 'clamp(120px,14vw,230px)', lineHeight: 1 }}>🎁</div>
               <div style={{ fontSize: 'clamp(12px,1.05vw,17px)', letterSpacing: 6, color: 'rgba(255,255,255,.32)' }}>
                 神秘拍品
               </div>
@@ -714,14 +720,14 @@ function AuctionScene({ auction, remaining }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '1vw', marginTop: '1.6vh' }}>
-            <div className="dp-stat" style={{ padding: '1.8vh 1vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
-              <div style={{ fontSize: 'clamp(15px,1.25vw,22px)', color: 'rgba(255,255,255,.6)', marginBottom: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '0.8vw', marginTop: '2vh' }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
+              <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 剩余时间
               </div>
               <div
                 style={{
-                  fontSize: 'clamp(40px,5vw,92px)',
+                  fontSize: 'clamp(38px,4.8vw,88px)',
                   fontWeight: 900,
                   color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
                   lineHeight: 1.05,
@@ -731,19 +737,19 @@ function AuctionScene({ auction, remaining }) {
                 {fmtCountdown(remaining)}
               </div>
             </div>
-            <div className="dp-stat" style={{ padding: '1.8vh 1vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
-              <div style={{ fontSize: 'clamp(15px,1.25vw,22px)', color: 'rgba(255,255,255,.6)', marginBottom: 6 }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
+              <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 出价人数
               </div>
-              <div style={{ fontSize: 'clamp(40px,5vw,92px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 'clamp(38px,4.8vw,88px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
                 {fmt(auction.stats?.bidder_count)}
               </div>
             </div>
-            <div className="dp-stat" style={{ padding: '1.8vh 1vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
-              <div style={{ fontSize: 'clamp(15px,1.25vw,22px)', color: 'rgba(255,255,255,.6)', marginBottom: 6 }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
+              <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 出价总次数
               </div>
-              <div style={{ fontSize: 'clamp(40px,5vw,92px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 'clamp(38px,4.8vw,88px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
                 {fmt(auction.stats?.bid_count)}
               </div>
             </div>
