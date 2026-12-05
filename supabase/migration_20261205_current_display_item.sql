@@ -76,7 +76,8 @@ BEGIN
     END IF;
 
     UPDATE public.auction_items
-    SET is_current = (id = p_item_id);
+    SET is_current = (id = p_item_id)
+    WHERE is_current = true OR id = p_item_id;
 
     DELETE FROM public.app_settings WHERE key = 'display_hold_item';
 
