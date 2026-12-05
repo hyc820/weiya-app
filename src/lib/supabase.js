@@ -326,6 +326,33 @@ export const db = {
     return data
   },
 
+  // 一键倒计时自动截标（管理员）
+  startAuctionCountdown: async (itemId, seconds, operatorId) => {
+    const { data, error } = await supabase.rpc('start_auction_countdown', {
+      p_item_id: itemId,
+      p_seconds: seconds,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  cancelAuctionCountdown: async (itemId, operatorId) => {
+    const { data, error } = await supabase.rpc('cancel_auction_countdown', {
+      p_item_id: itemId,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 结算已到时间的自动截标拍品（大屏轮询时调用）
+  autoSettleExpiredAuctions: async () => {
+    const { data, error } = await supabase.rpc('auto_settle_expired_auctions')
+    if (error) throw error
+    return data || { settled_count: 0, messages: [] }
+  },
+
   // 设置大屏当前拍品（管理员）
   setDisplayItem: async (itemId, operatorId) => {
     const { data, error } = await supabase.rpc('set_display_item', {

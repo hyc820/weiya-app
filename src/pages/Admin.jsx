@@ -174,6 +174,23 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employee?.id])
 
+  // 自动截标兜底：即使大屏没开，后台也会结算到时间的拍品
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try {
+        const r = await db.autoSettleExpiredAuctions()
+        if (r?.settled_count > 0) {
+          showMsg('⏱ 自动截标完成：' + (r.messages || []).join('；'))
+          loadItems()
+        }
+      } catch {
+        // 忽略网络抖动
+      }
+    }, 5000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const switchScreen = async (next) => {
     if (screenBusy) return
     setScreenBusy(true)
@@ -514,6 +531,26 @@ export default function Admin() {
       showMsg(result)
       loadItems()
       loadEmployees()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleCountdown = async (item, seconds) => {
+    try {
+      const msg = await db.startAuctionCountdown(item.id, seconds, employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleCancelCountdown = async (item) => {
+    try {
+      const msg = await db.cancelAuctionCountdown(item.id, employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
     } catch (e) {
       showMsg('❌ ' + e.message)
     }
@@ -927,6 +964,9 @@ export default function Admin() {
                     {item.is_current && (
                       <span className="badge" style={{ background: '#FFF3E0', color: '#B45309' }}>🖥️ 大屏当前</span>
                     )}
+                    {item.auto_settle && (
+                      <span className="badge" style={{ background: '#FEE2E2', color: '#B91C1C' }}>⏱ 自动截标中</span>
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: '#999' }}>
                     起标 {item.base_points} 分 · {item.end_time ? new Date(item.end_time).toLocaleString('zh-CN') : '未设置'}
@@ -942,6 +982,27 @@ export default function Admin() {
                   style={{ marginTop: 12 }}
                   onClick={() => handleSetDisplayItem(item)}
                 >🖥️ 设为大屏当前</button>
+              )}
+              {item.status === 'active' && (
+                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  <button
+                    className="btn btn-secondary"
+                    style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
+                    onClick={() => handleCountdown(item, 30)}
+                  >⏱ 30 秒后截标</button>
+                  <button
+                    className="btn btn-secondary"
+                    style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
+                    onClick={() => handleCountdown(item, 60)}
+                  >⏱ 1 分钟后截标</button>
+                  {item.auto_settle && (
+                    <button
+                      className="btn btn-outline"
+                      style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
+                      onClick={() => handleCancelCountdown(item)}
+                    >取消自动截标</button>
+                  )}
+                </div>
               )}
               {item.status === 'active' && (
                 <button

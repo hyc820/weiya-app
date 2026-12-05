@@ -38,6 +38,9 @@ export default function Display() {
 
     const load = async () => {
       try {
+        // 自动截标：到时间的拍品由大屏轮询触发结算
+        await db.autoSettleExpiredAuctions().catch(() => {})
+
         const s = await db.getCurrentGameSession()
         const [a, m] = await Promise.all([db.getDisplayAuction(), db.getDisplayMode()])
         if (cancelled) return
@@ -620,15 +623,15 @@ function AuctionScene({ auction, remaining }) {
             )}
           </div>
 
-          <div style={{ fontSize: 'clamp(40px,5.2vw,96px)', fontWeight: 900, lineHeight: 1.05, wordBreak: 'break-word' }}>
+          <div style={{ fontSize: 'clamp(40px,5.2vw,96px)', fontWeight: 900, lineHeight: 1.05, wordBreak: 'break-word', marginTop: 4, marginBottom: 12 }}>
             {item.item_name}
           </div>
-          <div style={{ fontSize: 'clamp(16px,1.3vw,24px)', color: 'rgba(255,255,255,.5)', marginTop: 8 }}>
+          <div style={{ fontSize: 'clamp(16px,1.3vw,24px)', color: 'rgba(255,255,255,.5)', marginTop: 10 }}>
             起标 {fmt(item.base_points)} 分
             {item.description ? ` · ${item.description}` : ''}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginTop: '1.8vh' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginTop: '2.6vh', marginBottom: '2.2vh' }}>
             <div
               style={{
                 fontSize: 'clamp(36px,4.4vw,82px)',
@@ -640,12 +643,12 @@ function AuctionScene({ auction, remaining }) {
             >
               {remaining > 0 ? remaining : 0}s
             </div>
-            <div style={{ fontSize: 'clamp(14px,1.2vw,20px)', color: 'rgba(255,255,255,.5)' }}>
+            <div style={{ fontSize: 'clamp(16px,1.35vw,24px)', color: 'rgba(255,255,255,.5)' }}>
               剩余时间
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw', marginTop: '1.6vh' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw' }}>
             <BigStat
               label="当前最高价"
               value={auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
