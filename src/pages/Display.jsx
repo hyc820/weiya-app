@@ -15,8 +15,6 @@ const fmtTime = (t) =>
       })
     : ''
 
-const MODE_LABEL = { idle: '待机', game: '游戏', auction: '拍卖' }
-
 export default function Display() {
   const { employee } = useAuth()
 
@@ -29,7 +27,7 @@ export default function Display() {
   const [modeError, setModeError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now())
-  const [showControls, setShowControls] = useState(true)
+  const [showControls, setShowControls] = useState(false)
 
   const offsetRef = useRef(0)
   const hideTimerRef = useRef(null)
@@ -88,7 +86,7 @@ export default function Display() {
   const bumpControls = () => {
     setShowControls(true)
     clearTimeout(hideTimerRef.current)
-    hideTimerRef.current = setTimeout(() => setShowControls(false), 3000)
+    hideTimerRef.current = setTimeout(() => setShowControls(false), 2500)
   }
 
   const changeMode = async (next) => {
@@ -112,8 +110,13 @@ export default function Display() {
   }
 
   useEffect(() => {
-    bumpControls()
-    const onMove = () => bumpControls()
+    const onMove = (e) => {
+      if (e.clientY > window.innerHeight - 110) bumpControls()
+    }
+    const onTouch = (e) => {
+      const y = e.touches?.[0]?.clientY ?? 0
+      if (y > window.innerHeight - 150) bumpControls()
+    }
     const onKey = (e) => {
       if (e.key === '1') changeMode('game')
       if (e.key === '2') changeMode('auction')
@@ -121,12 +124,12 @@ export default function Display() {
       if (e.key === 'f' || e.key === 'F') toggleFullscreen()
     }
     window.addEventListener('mousemove', onMove)
-    window.addEventListener('touchstart', onMove)
+    window.addEventListener('touchstart', onTouch)
     window.addEventListener('keydown', onKey)
     return () => {
       clearTimeout(hideTimerRef.current)
       window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('touchstart', onMove)
+      window.removeEventListener('touchstart', onTouch)
       window.removeEventListener('keydown', onKey)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,12 +190,6 @@ export default function Display() {
           font-size: clamp(20px, 2vw, 34px);
           font-weight: 800;
           font-variant-numeric: tabular-nums;
-        }
-        .dp-sub {
-          font-size: clamp(10px, .8vw, 13px);
-          opacity: .42;
-          letter-spacing: 2px;
-          text-align: right;
         }
         .dp-scene {
           height: calc(100vh - 12vh);
@@ -315,7 +312,6 @@ export default function Display() {
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="dp-clock">{clock}</div>
-          <div className="dp-sub">当前画面 · {MODE_LABEL[mode]}</div>
         </div>
       </div>
 
@@ -325,9 +321,7 @@ export default function Display() {
 
       {loaded && (
         <div className="dp-scene" key={mode}>
-          {mode === 'idle' && (
-            <IdleScene session={session} auction={auction} lobbyCount={lobbyCount} />
-          )}
+          {mode === 'idle' && <IdleScene />}
           {mode === 'game' && (
             <GameScene
               session={session}
@@ -358,37 +352,11 @@ export default function Display() {
           {modeError}
         </div>
       )}
-
-      <div style={{ position: 'fixed', right: 18, bottom: 12, fontSize: 11, color: 'rgba(255,255,255,.25)', letterSpacing: 1 }}>
-        展示账号 · 1.5 秒刷新 · 快捷键 0/1/2 切换
-      </div>
     </div>
   )
 }
 
-function IdleScene({ session, auction, lobbyCount }) {
-  const gameText = !session
-    ? '游戏未开始'
-    : session.status === 'waiting'
-      ? `游戏等待中 · ${lobbyCount} 人已进入`
-      : session.status === 'running'
-        ? '游戏进行中'
-        : session.status === 'settled'
-          ? '游戏已结算'
-          : '游戏已取消'
-
-  const item = auction?.item
-  const auctionText =
-    auction?.mode === 'active'
-      ? `竞拍中 · ${item?.item_name || ''}`
-      : auction?.mode === 'settled'
-        ? item?.is_trial
-          ? `试拍已结束 · ${item?.item_name || ''}`
-          : `上一件得标 · ${auction?.winner?.name || item?.item_name || ''}`
-        : auction?.mode === 'next'
-          ? `下一件 · ${item?.item_name || ''}`
-          : '拍卖未开始'
-
+function IdleScene() {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
@@ -397,19 +365,6 @@ function IdleScene({ session, auction, lobbyCount }) {
       </div>
       <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
         现 场 大 屏
-      </div>
-
-      <div style={{ display: 'flex', gap: 12, marginTop: '5vh', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <span style={{ padding: '10px 18px', borderRadius: 999, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)', fontSize: 'clamp(12px,1.1vw,18px)' }}>
-          💴 {gameText}
-        </span>
-        <span style={{ padding: '10px 18px', borderRadius: 999, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)', fontSize: 'clamp(12px,1.1vw,18px)' }}>
-          🔨 {auctionText}
-        </span>
-      </div>
-
-      <div style={{ marginTop: '6vh', fontSize: 'clamp(11px,1vw,15px)', color: 'rgba(255,255,255,.32)', letterSpacing: 2 }}>
-        主持人在后台或屏幕底部切换画面
       </div>
     </div>
   )
