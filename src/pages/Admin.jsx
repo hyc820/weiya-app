@@ -94,6 +94,10 @@ export default function Admin() {
   const [gameStats, setGameStats] = useState({ participant_count: 0, total_score: 0, max_combo: 0 })
   const [gameLobbyCount, setGameLobbyCount] = useState(0)
   const [gameBusy, setGameBusy] = useState(false)
+
+  // ===== 展示大屏遥控 =====
+  const [displayMode, setDisplayMode] = useState('idle')
+  const [screenBusy, setScreenBusy] = useState(false)
   const [gameForm, setGameForm] = useState({
     title: '数钱大作战',
     duration: 30,
@@ -118,6 +122,12 @@ export default function Admin() {
     auction: '竞标',
     admin: '管理员调整',
     refund: '回馈'
+  }
+
+  const SCREEN_LABEL = {
+    idle: '待机欢迎页',
+    game: '游戏画面',
+    auction: '拍卖画面'
   }
 
   const TABS = [
@@ -145,6 +155,38 @@ export default function Admin() {
   const showMsg = (msg) => {
     setMessage(msg)
     setTimeout(() => setMessage(''), 2500)
+  }
+
+  // ===== 展示大屏遥控 =====
+  const loadDisplayMode = async () => {
+    try {
+      const m = await db.getDisplayMode()
+      setDisplayMode(m)
+    } catch {
+      // 网络抖动时忽略
+    }
+  }
+
+  useEffect(() => {
+    loadDisplayMode()
+    const timer = setInterval(loadDisplayMode, 3000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employee?.id])
+
+  const switchScreen = async (next) => {
+    if (screenBusy) return
+    setScreenBusy(true)
+    setDisplayMode(next)
+    try {
+      await db.setDisplayMode(employee.id, next)
+      showMsg(`✅ 大屏已切换到「${SCREEN_LABEL[next]}」`)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+      loadDisplayMode()
+    } finally {
+      setScreenBusy(false)
+    }
   }
 
   // ===== 员工管理 =====
@@ -649,41 +691,92 @@ export default function Admin() {
 
       {/* 功能入口 / 子页导航 */}
       {tab === null ? (
-        <div style={{ padding: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              className="btn"
-              style={{
-                padding: '20px 12px',
-                background: 'white',
-                color: '#333',
-                borderRadius: 12,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 4
-              }}
-              onClick={() => openTab(t.key)}
-            >
-              <span style={{ fontSize: 30 }}>{t.icon}</span>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{t.label}</span>
-              <span style={{ fontSize: 11, color: '#999', fontWeight: 400 }}>{t.desc}</span>
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="card" style={{ margin: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>🖥️ 大屏遥控</div>
+                <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  当前画面：{SCREEN_LABEL[displayMode]}
+                </div>
+              </div>
+              <a
+                href={`${import.meta.env.BASE_URL}display`}
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontSize: 13, color: '#FF6B35', fontWeight: 600, textDecoration: 'none' }}
+              >
+                打开展示大屏 →
+              </a>
+            </div>
+            <ScreenRemote mode={displayMode} onSwitch={switchScreen} disabled={screenBusy} />
+          </div>
+
+          <div style={{ padding: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                className="btn"
+                style={{
+                  padding: '20px 12px',
+                  background: 'white',
+                  color: '#333',
+                  borderRadius: 12,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 4
+                }}
+                onClick={() => openTab(t.key)}
+              >
+                <span style={{ fontSize: 30 }}>{t.icon}</span>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>{t.label}</span>
+                <span style={{ fontSize: 11, color: '#999', fontWeight: 400 }}>{t.desc}</span>
+              </button>
+            ))}
+          </div>
+        </>
       ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'white' }}>
-          <button
-            className="btn btn-secondary"
-            style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
-            onClick={() => setTab(null)}
-          >← 返回</button>
-          <span style={{ fontWeight: 600, fontSize: 15 }}>
-            {TABS.find((t) => t.key === tab)?.icon} {TABS.find((t) => t.key === tab)?.label}
-          </span>
-        </div>
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'white' }}>
+            <button
+              className="btn btn-secondary"
+              style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
+              onClick={() => setTab(null)}
+            >← 返回</button>
+            <span style={{ fontWeight: 600, fontSize: 15 }}>
+              {TABS.find((t) => t.key === tab)?.icon} {TABS.find((t) => t.key === tab)?.label}
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 12px',
+              background: '#fffdf8',
+              borderTop: '1px solid #f2eadf',
+              borderBottom: '1px solid #f2eadf',
+              flexWrap: 'wrap',
+              position: 'sticky',
+              top: 0,
+              zIndex: 10
+            }}
+          >
+            <span style={{ fontSize: 12, color: '#999' }}>大屏：{SCREEN_LABEL[displayMode]}</span>
+            <ScreenRemote mode={displayMode} onSwitch={switchScreen} disabled={screenBusy} compact />
+            <a
+              href={`${import.meta.env.BASE_URL}display`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ fontSize: 12, color: '#FF6B35', fontWeight: 600, textDecoration: 'none', marginLeft: 'auto' }}
+            >
+              打开大屏 →
+            </a>
+          </div>
+        </>
       )}
 
       {/* 员工管理 */}
@@ -1527,6 +1620,39 @@ function BudgetItem({ label, value, color = '#333' }) {
       <div style={{ fontSize: 22, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums' }}>
         {Number(value || 0).toLocaleString('zh-CN')}
       </div>
+    </div>
+  )
+}
+
+function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
+  const options = [
+    { key: 'idle', label: '待机' },
+    { key: 'game', label: '游戏' },
+    { key: 'auction', label: '拍卖' }
+  ]
+
+  return (
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      {options.map((o) => (
+        <button
+          key={o.key}
+          className="btn"
+          disabled={disabled}
+          onClick={() => onSwitch(o.key)}
+          style={{
+            width: 'auto',
+            padding: compact ? '5px 12px' : '9px 18px',
+            fontSize: compact ? 12 : 14,
+            background: mode === o.key ? '#FF6B35' : '#f0f0f0',
+            color: mode === o.key ? 'white' : '#333',
+            borderRadius: 999,
+            fontWeight: 600,
+            opacity: disabled ? 0.6 : 1
+          }}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }

@@ -1,30 +1,52 @@
 import { useEffect, useRef, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import { useAuth } from '../context/AuthContext'
 import { db } from '../lib/supabase'
 
 const fmt = (n) => Number(n || 0).toLocaleString('zh-CN')
 const fmtTime = (t) =>
-  t ? new Date(t).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
+  t
+    ? new Date(t).toLocaleString('zh-CN', {
+        hour12: false,
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : ''
+
+const MODE_LABEL = { idle: '待机', game: '游戏', auction: '拍卖' }
 
 export default function Display() {
+  const { employee } = useAuth()
+
   const [session, setSession] = useState(null)
   const [top, setTop] = useState([])
   const [stats, setStats] = useState({ participant_count: 0, total_score: 0, max_combo: 0 })
   const [lobbyCount, setLobbyCount] = useState(0)
   const [auction, setAuction] = useState({ mode: 'none' })
+  const [mode, setMode] = useState('idle')
+  const [modeError, setModeError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now())
-  const offsetRef = useRef(0)
+  const [showControls, setShowControls] = useState(true)
 
+  const offsetRef = useRef(0)
+  const hideTimerRef = useRef(null)
+
+  // 轮询现场数据与大屏模式
   useEffect(() => {
     let cancelled = false
 
     const load = async () => {
       try {
         const s = await db.getCurrentGameSession()
-        const a = await db.getDisplayAuction()
+        const [a, m] = await Promise.all([db.getDisplayAuction(), db.getDisplayMode()])
         if (cancelled) return
+
         setSession(s)
         setAuction(a || { mode: 'none' })
+        setMode(m)
 
         if (s) {
           offsetRef.current = new Date(s.server_now).getTime() - Date.now()
@@ -57,10 +79,58 @@ export default function Display() {
     }
   }, [])
 
+  // 本地秒表，保证倒计时平滑
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(t)
   }, [])
+
+  const bumpControls = () => {
+    setShowControls(true)
+    clearTimeout(hideTimerRef.current)
+    hideTimerRef.current = setTimeout(() => setShowControls(false), 3000)
+  }
+
+  const changeMode = async (next) => {
+    if (!employee?.id) return
+    setMode(next)
+    setModeError('')
+    try {
+      await db.setDisplayMode(employee.id, next)
+    } catch (e) {
+      setModeError(e.message || '切换失败')
+      setTimeout(() => setModeError(''), 3000)
+    }
+  }
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.()
+    } else {
+      document.exitFullscreen?.()
+    }
+  }
+
+  useEffect(() => {
+    bumpControls()
+    const onMove = () => bumpControls()
+    const onKey = (e) => {
+      if (e.key === '1') changeMode('game')
+      if (e.key === '2') changeMode('auction')
+      if (e.key === '0') changeMode('idle')
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen()
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('touchstart', onMove)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      clearTimeout(hideTimerRef.current)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('touchstart', onMove)
+      window.removeEventListener('keydown', onKey)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employee?.id])
 
   const serverNow = now + offsetRef.current
   const gameRemaining =
@@ -74,40 +144,89 @@ export default function Display() {
       : 0
   const maxScore = Math.max(1, top[0]?.score || 0)
   const clock = new Date(serverNow).toLocaleTimeString('zh-CN', { hour12: false })
+  const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}` : ''
+
+  const theme =
+    mode === 'game'
+      ? 'radial-gradient(circle at 16% 0%, #5c1010 0%, #2b0606 38%, #120202 100%)'
+      : mode === 'auction'
+        ? 'radial-gradient(circle at 50% 0%, #3d2b05 0%, #1d1302 42%, #0b0700 100%)'
+        : 'radial-gradient(circle at 50% 10%, #2b0808 0%, #160303 48%, #080101 100%)'
 
   return (
-    <div className="dp-root">
+    <div className="dp-root" style={{ background: theme }}>
       <style>{`
         .dp-root {
           min-height: 100vh;
           box-sizing: border-box;
           padding: 2.2vh 3vw;
-          background: radial-gradient(circle at 18% 0%, #5c1010 0%, #2b0606 38%, #120202 100%);
           color: #fff;
           overflow: hidden;
           font-family: inherit;
+          transition: background .5s ease;
         }
-        .dp-grid {
-          display: grid;
-          grid-template-columns: 1fr 1.12fr;
-          gap: 1.6vw;
-          align-items: stretch;
+        .dp-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          gap: 16px;
+          margin-bottom: 1.6vh;
         }
-        .dp-panel {
+        .dp-brand {
+          font-size: clamp(11px, .9vw, 15px);
+          letter-spacing: 6px;
+          color: #FFD166;
+        }
+        .dp-title {
+          font-size: clamp(22px, 2.4vw, 40px);
+          font-weight: 900;
+          line-height: 1.15;
+          margin-top: 4px;
+        }
+        .dp-clock {
+          font-size: clamp(20px, 2vw, 34px);
+          font-weight: 800;
+          font-variant-numeric: tabular-nums;
+        }
+        .dp-sub {
+          font-size: clamp(10px, .8vw, 13px);
+          opacity: .42;
+          letter-spacing: 2px;
+          text-align: right;
+        }
+        .dp-scene {
+          height: calc(100vh - 12vh);
+          min-height: 0;
+          animation: dp-fade .38s ease-out;
+          display: flex;
+          flex-direction: column;
+        }
+        .dp-card {
           background: rgba(255,255,255,.045);
           border: 1px solid rgba(255,255,255,.09);
           border-radius: 20px;
-          padding: 1.8vh 1.5vw;
+          padding: 1.8vh 1.6vw;
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
           min-height: 0;
+        }
+        .dp-row {
+          display: flex;
+          align-items: center;
+          gap: .8vw;
+          padding: .7vh 1vw;
+          border-radius: 12px;
+          background: rgba(255,255,255,.04);
+          border: 1px solid rgba(255,255,255,.05);
+          box-sizing: border-box;
         }
         .dp-stat {
           background: rgba(0,0,0,.18);
           border-radius: 12px;
           padding: 1.1vh .8vw;
           text-align: center;
+          box-sizing: border-box;
         }
         .dp-bar {
           height: 100%;
@@ -115,31 +234,88 @@ export default function Display() {
           background: linear-gradient(90deg, #FF8F1F, #FFD166);
           transition: width .3s ease-out;
         }
+        .dp-two-col {
+          display: grid;
+          grid-template-columns: 1.1fr .9fr;
+          gap: 1.5vw;
+          flex: 1;
+          min-height: 0;
+        }
+        .dp-auction {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1.8vw;
+          flex: 1;
+          min-height: 0;
+          align-items: center;
+        }
+        .dp-controls {
+          position: fixed;
+          left: 50%;
+          bottom: 4vh;
+          transform: translateX(-50%);
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 999px;
+          background: rgba(15,8,8,.72);
+          border: 1px solid rgba(255,255,255,.14);
+          backdrop-filter: blur(10px);
+          transition: opacity .25s ease, transform .25s ease;
+          z-index: 20;
+        }
+        .dp-controls.hidden {
+          opacity: 0;
+          pointer-events: none;
+          transform: translateX(-50%) translateY(10px);
+        }
+        .dp-cbtn {
+          border: none;
+          border-radius: 999px;
+          padding: 8px 16px;
+          font-size: clamp(11px, .95vw, 15px);
+          font-weight: 700;
+          cursor: pointer;
+          background: rgba(255,255,255,.1);
+          color: rgba(255,255,255,.75);
+          font-family: inherit;
+          white-space: nowrap;
+        }
+        .dp-cbtn.active {
+          background: #FF6B35;
+          color: #fff;
+        }
+        .dp-cbtn.ghost {
+          background: transparent;
+          border: 1px solid rgba(255,255,255,.18);
+        }
+        @keyframes dp-fade {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
         @keyframes dp-pop {
-          0% { transform: scale(.6); opacity: 0; }
-          60% { transform: scale(1.06); opacity: 1; }
+          0% { transform: scale(.7); opacity: 0; }
+          65% { transform: scale(1.05); opacity: 1; }
           100% { transform: scale(1); opacity: 1; }
         }
-        @media (max-width: 1000px) {
-          .dp-grid { grid-template-columns: 1fr; }
+        @media (max-width: 900px) {
           .dp-root { overflow: auto; }
+          .dp-scene { height: auto; min-height: 80vh; }
+          .dp-two-col, .dp-auction { grid-template-columns: 1fr; }
         }
       `}</style>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.8vh' }}>
+      <div className="dp-header">
         <div>
-          <div style={{ fontSize: 'clamp(11px,.9vw,15px)', letterSpacing: 6, color: '#FFD166' }}>2027 尾牙现场</div>
-          <div style={{ fontSize: 'clamp(24px,2.6vw,42px)', fontWeight: 900, lineHeight: 1.15, marginTop: 4 }}>
-            实时战况大屏
+          <div className="dp-brand">2027 尾牙现场</div>
+          <div className="dp-title">
+            {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : '现场大屏'}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 'clamp(22px,2.2vw,36px)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-            {clock}
-          </div>
-          <div style={{ fontSize: 'clamp(10px,.85vw,13px)', opacity: 0.45, letterSpacing: 2 }}>
-            展示账号 · 1.5 秒刷新
-          </div>
+          <div className="dp-clock">{clock}</div>
+          <div className="dp-sub">当前画面 · {MODE_LABEL[mode]}</div>
         </div>
       </div>
 
@@ -148,296 +324,388 @@ export default function Display() {
       )}
 
       {loaded && (
-        <div className="dp-grid">
-          {/* 游戏 */}
-          <div className="dp-panel">
-            <PanelTitle
-              icon="💴"
-              title={session?.title || '数钱大作战'}
-              badge={
-                !session ? '待发起' :
-                session.status === 'waiting' ? '等待开始' :
-                session.status === 'running' ? (gameRemaining > 0 ? `${gameRemaining}s` : '时间到') :
-                session.status === 'settled' ? '已结算' : '已取消'
-              }
-              badgeColor={session?.status === 'running' ? '#FF6B35' : session?.status === 'settled' ? '#2A9D8F' : '#FFB703'}
+        <div className="dp-scene" key={mode}>
+          {mode === 'idle' && (
+            <IdleScene session={session} auction={auction} lobbyCount={lobbyCount} />
+          )}
+          {mode === 'game' && (
+            <GameScene
+              session={session}
+              top={top}
+              stats={stats}
+              lobbyCount={lobbyCount}
+              maxScore={maxScore}
+              remaining={gameRemaining}
+              joinUrl={joinUrl}
             />
-
-            {(!session || session.status === 'cancelled') && (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 12 }}>
-                <div style={{ fontSize: 'clamp(50px,7vw,100px)' }}>💴</div>
-                <div style={{ fontSize: 'clamp(16px,1.4vw,24px)', color: 'rgba(255,255,255,.65)' }}>
-                  {session ? '本局已取消，等待主持人发起下一局' : '等待主持人发起数钱大作战'}
-                </div>
-              </div>
-            )}
-
-            {session?.status === 'waiting' && (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-                <div style={{ fontSize: 'clamp(14px,1.2vw,20px)', color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>
-                  已进入等待
-                </div>
-                <div
-                  style={{
-                    fontSize: 'clamp(70px,9vw,150px)',
-                    fontWeight: 900,
-                    color: '#FFD166',
-                    lineHeight: 1,
-                    fontVariantNumeric: 'tabular-nums',
-                    animation: 'dp-pop .5s ease-out'
-                  }}
-                >
-                  {lobbyCount}
-                </div>
-                <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.62)', marginTop: 6 }}>
-                  人已打开手机等待开局
-                </div>
-                <div style={{ marginTop: '2.4vh', fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.45)', lineHeight: 1.8 }}>
-                  本局 {session.duration_seconds} 秒 · 结束后按名次发放积分
-                </div>
-              </div>
-            )}
-
-            {(session?.status === 'running' || session?.status === 'settled') && (
-              <>
-                <div style={{ display: 'flex', gap: '.8vw', flexWrap: 'wrap', marginBottom: '1.6vh' }}>
-                  <MiniStat label="参与人数" value={fmt(stats.participant_count)} />
-                  <MiniStat label="累计金额" value={`¥${fmt(stats.total_score)}`} />
-                  <MiniStat label="最高连击" value={`x${fmt(stats.max_combo)}`} />
-                  <MiniStat label="当前第一" value={top[0]?.name || '—'} />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '.65vh', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-                  {top.map((p, i) => (
-                    <div
-                      key={p.employee_id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '.8vw',
-                        padding: '.7vh 1vw',
-                        borderRadius: 12,
-                        background: i === 0 ? 'linear-gradient(90deg, rgba(255,209,102,.22), rgba(255,209,102,.03))' : 'rgba(255,255,255,.04)',
-                        border: i === 0 ? '1px solid rgba(255,209,102,.4)' : '1px solid rgba(255,255,255,.05)'
-                      }}
-                    >
-                      <div style={{ width: 'clamp(24px,2.2vw,38px)', textAlign: 'center', fontWeight: 900, fontSize: 'clamp(14px,1.3vw,22px)', color: i < 3 ? '#FFD166' : 'rgba(255,255,255,.5)' }}>
-                        {p.rank_no}
-                      </div>
-                      <div style={{ width: 'clamp(100px,9vw,160px)', overflow: 'hidden' }}>
-                        <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                        <div style={{ fontSize: 'clamp(9px,.75vw,12px)', opacity: 0.45 }}>{p.department || '—'}</div>
-                      </div>
-                      <div style={{ flex: 1, height: 'clamp(8px,.9vh,14px)', background: 'rgba(255,255,255,.07)', borderRadius: 999 }}>
-                        <div className="dp-bar" style={{ width: `${(p.score / maxScore) * 100}%` }} />
-                      </div>
-                      <div style={{ width: 'clamp(80px,7vw,130px)', textAlign: 'right', fontSize: 'clamp(14px,1.35vw,24px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums' }}>
-                        ¥{fmt(p.score)}
-                      </div>
-                    </div>
-                  ))}
-                  {top.length === 0 && (
-                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.4)', fontSize: 'clamp(13px,1.1vw,18px)' }}>
-                      {session.status === 'running' ? '还没有人提交成绩' : '本局暂无成绩'}
-                    </div>
-                  )}
-                </div>
-
-                {session.status === 'running' && gameRemaining <= 0 && (
-                  <div style={{ marginTop: '1vh', textAlign: 'center', color: '#FFD166', fontWeight: 800 }}>
-                    时间到 · 等待主持人结算发奖
-                  </div>
-                )}
-                {session.status === 'settled' && (
-                  <div style={{ marginTop: '1vh', textAlign: 'center', color: 'rgba(255,255,255,.65)' }}>
-                    本局已结算 · 奖励已发放到员工积分
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* 拍卖 */}
-          <div className="dp-panel">
-            <PanelTitle
-              icon="🔨"
-              title="积分拍卖"
-              badge={
-                !item ? '暂无拍品' :
-                auction.mode === 'active' ? '正在竞拍' :
-                auction.mode === 'next' ? '下一件' : '已结标'
-              }
-              badgeColor={auction.mode === 'active' ? '#FF6B35' : auction.mode === 'next' ? '#FFB703' : '#2A9D8F'}
-            />
-
-            {!item && (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.45)', fontSize: 'clamp(15px,1.3vw,22px)' }}>
-                等待主持人上架拍品
-              </div>
-            )}
-
-            {item && (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: 'clamp(22px,2.2vw,38px)', fontWeight: 900, lineHeight: 1.15 }}>
-                    {item.item_name}
-                  </div>
-                  {item.is_trial && (
-                    <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '2px 10px', fontSize: 'clamp(10px,.9vw,14px)', fontWeight: 800 }}>
-                      🧪 试拍
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.5)', marginTop: 4 }}>
-                  起标 {fmt(item.base_points)} 分
-                  {item.description ? ` · ${item.description}` : ''}
-                </div>
-
-                {item.image_url && (
-                  <div style={{ marginTop: '1.2vh', textAlign: 'center' }}>
-                    <img
-                      src={item.image_url}
-                      alt={item.item_name}
-                      style={{ maxHeight: '24vh', maxWidth: '100%', borderRadius: 14, objectFit: 'contain' }}
-                    />
-                  </div>
-                )}
-
-                {auction.mode === 'active' && (
-                  <>
-                    <div
-                      style={{
-                        marginTop: '1.4vh',
-                        textAlign: 'center',
-                        fontSize: 'clamp(30px,4vw,64px)',
-                        fontWeight: 900,
-                        fontVariantNumeric: 'tabular-nums',
-                        color: itemRemaining <= 10 ? '#FF7A7A' : '#FFD166',
-                        lineHeight: 1.05
-                      }}
-                    >
-                      {itemRemaining > 0 ? `${itemRemaining}s` : '等待结标'}
-                    </div>
-                    <div style={{ textAlign: 'center', fontSize: 'clamp(10px,.9vw,14px)', color: 'rgba(255,255,255,.45)', marginBottom: '1.2vh' }}>
-                      {itemRemaining > 0 ? '距离截标' : '已到结束时间，等待主持人结标'}
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw' }}>
-                      <div className="dp-stat" style={{ border: '1px solid rgba(255,209,102,.35)', background: 'rgba(255,209,102,.1)' }}>
-                        <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>当前最高价</div>
-                        <div style={{ fontSize: 'clamp(24px,2.6vw,44px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                          {auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
-                        </div>
-                      </div>
-                      <div className="dp-stat">
-                        <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价人数</div>
-                        <div style={{ fontSize: 'clamp(22px,2.2vw,38px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                          {fmt(auction.stats?.bidder_count)}
-                        </div>
-                      </div>
-                      <div className="dp-stat">
-                        <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价总次数</div>
-                        <div style={{ fontSize: 'clamp(22px,2.2vw,38px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                          {fmt(auction.stats?.bid_count)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ marginTop: '1.2vh', fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.45)', textAlign: 'center' }}>
-                      {auction.last_bid_at ? `最近出价 ${fmtTime(auction.last_bid_at)}` : '等待第一口价'}
-                    </div>
-                  </>
-                )}
-
-                {auction.mode === 'next' && (
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 10 }}>
-                    <div style={{ fontSize: 'clamp(18px,1.8vw,30px)', fontWeight: 800, color: 'rgba(255,255,255,.85)' }}>
-                      下一件拍品即将开始
-                    </div>
-                    <div style={{ fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.5)' }}>
-                      开始时间 {fmtTime(item.start_time)}
-                    </div>
-                  </div>
-                )}
-
-                {auction.mode === 'settled' && (
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
-                    {item.is_trial ? (
-                      <>
-                        <div style={{ fontSize: 'clamp(22px,2.2vw,38px)', fontWeight: 900, color: '#7CE0D3' }}>
-                          试拍已结束
-                        </div>
-                        <div style={{ marginTop: 8, fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.55)' }}>
-                          冻结积分已原路退回 · 不产生得标者
-                        </div>
-                        <div style={{ marginTop: 10, fontSize: 'clamp(16px,1.5vw,26px)', color: '#FFD166', fontWeight: 800 }}>
-                          试拍最高价 {fmt(auction.stats?.highest_bid)} 分
-                        </div>
-                      </>
-                    ) : auction.winner ? (
-                      <>
-                        <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 3 }}>
-                          上一件得标
-                        </div>
-                        <div style={{ fontSize: 'clamp(28px,3vw,52px)', fontWeight: 900, color: '#FFD166', marginTop: 6 }}>
-                          {auction.winner.name}
-                        </div>
-                        <div style={{ fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.55)', marginTop: 4 }}>
-                          {auction.winner.department} · {auction.winner.employee_no}
-                        </div>
-                        <div style={{ fontSize: 'clamp(20px,2vw,34px)', fontWeight: 900, color: '#FF8F5E', marginTop: 10 }}>
-                          {fmt(auction.winner.win_points)} 分
-                        </div>
-                      </>
-                    ) : (
-                      <div style={{ fontSize: 'clamp(18px,1.8vw,30px)', color: 'rgba(255,255,255,.65)' }}>
-                        本件流标（无人出价）
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+          )}
+          {mode === 'auction' && (
+            <AuctionScene auction={auction} remaining={itemRemaining} />
+          )}
         </div>
       )}
 
-      <div style={{ position: 'fixed', right: 18, bottom: 12, fontSize: 11, color: 'rgba(255,255,255,.28)', letterSpacing: 1 }}>
-        尾牙展示大屏 · 游戏 + 拍卖
+      <div className={`dp-controls ${showControls ? '' : 'hidden'}`}>
+        <span style={{ fontSize: 11, opacity: .45, marginRight: 4 }}>大屏画面</span>
+        <button className={`dp-cbtn ${mode === 'idle' ? 'active' : ''}`} onClick={() => changeMode('idle')}>待机</button>
+        <button className={`dp-cbtn ${mode === 'game' ? 'active' : ''}`} onClick={() => changeMode('game')}>游戏</button>
+        <button className={`dp-cbtn ${mode === 'auction' ? 'active' : ''}`} onClick={() => changeMode('auction')}>拍卖</button>
+        <button className="dp-cbtn ghost" onClick={toggleFullscreen}>全屏</button>
+      </div>
+
+      {modeError && (
+        <div style={{ position: 'fixed', left: '50%', bottom: '11vh', transform: 'translateX(-50%)', background: 'rgba(200,40,40,.9)', padding: '8px 14px', borderRadius: 8, fontSize: 12, zIndex: 30 }}>
+          {modeError}
+        </div>
+      )}
+
+      <div style={{ position: 'fixed', right: 18, bottom: 12, fontSize: 11, color: 'rgba(255,255,255,.25)', letterSpacing: 1 }}>
+        展示账号 · 1.5 秒刷新 · 快捷键 0/1/2 切换
       </div>
     </div>
   )
 }
 
-function PanelTitle({ icon, title, badge, badgeColor }) {
+function IdleScene({ session, auction, lobbyCount }) {
+  const gameText = !session
+    ? '游戏未开始'
+    : session.status === 'waiting'
+      ? `游戏等待中 · ${lobbyCount} 人已进入`
+      : session.status === 'running'
+        ? '游戏进行中'
+        : session.status === 'settled'
+          ? '游戏已结算'
+          : '游戏已取消'
+
+  const item = auction?.item
+  const auctionText =
+    auction?.mode === 'active'
+      ? `竞拍中 · ${item?.item_name || ''}`
+      : auction?.mode === 'settled'
+        ? item?.is_trial
+          ? `试拍已结束 · ${item?.item_name || ''}`
+          : `上一件得标 · ${auction?.winner?.name || item?.item_name || ''}`
+        : auction?.mode === 'next'
+          ? `下一件 · ${item?.item_name || ''}`
+          : '拍卖未开始'
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: '1.4vh' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 'clamp(20px,1.8vw,30px)' }}>{icon}</span>
-        <span style={{ fontSize: 'clamp(17px,1.5vw,26px)', fontWeight: 800 }}>{title}</span>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
+      <div style={{ fontSize: 'clamp(34px,5vw,90px)', fontWeight: 900, letterSpacing: 6, color: '#FFD166' }}>
+        2027 尾牙
       </div>
-      <span
-        style={{
-          background: badgeColor,
-          color: 'white',
-          borderRadius: 999,
-          padding: '3px 12px',
-          fontSize: 'clamp(10px,.9vw,14px)',
-          fontWeight: 800,
-          whiteSpace: 'nowrap'
-        }}
-      >
-        {badge}
-      </span>
+      <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
+        现 场 大 屏
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, marginTop: '5vh', flexWrap: 'wrap', justifyContent: 'center' }}>
+        <span style={{ padding: '10px 18px', borderRadius: 999, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)', fontSize: 'clamp(12px,1.1vw,18px)' }}>
+          💴 {gameText}
+        </span>
+        <span style={{ padding: '10px 18px', borderRadius: 999, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)', fontSize: 'clamp(12px,1.1vw,18px)' }}>
+          🔨 {auctionText}
+        </span>
+      </div>
+
+      <div style={{ marginTop: '6vh', fontSize: 'clamp(11px,1vw,15px)', color: 'rgba(255,255,255,.32)', letterSpacing: 2 }}>
+        主持人在后台或屏幕底部切换画面
+      </div>
+    </div>
+  )
+}
+
+function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinUrl }) {
+  if (!session || session.status === 'cancelled') {
+    return (
+      <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 'clamp(50px,7vw,100px)', marginBottom: 16 }}>💴</div>
+        <div style={{ fontSize: 'clamp(18px,1.8vw,32px)', color: 'rgba(255,255,255,.62)' }}>
+          {session ? '本局已取消，等待主持人发起下一局' : '等待主持人发起数钱大作战'}
+        </div>
+      </div>
+    )
+  }
+
+  if (session.status === 'waiting') {
+    return (
+      <div className="dp-two-col">
+        <div className="dp-card" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+          <div style={{ fontSize: 'clamp(14px,1.2vw,20px)', color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>
+            已进入等待
+          </div>
+          <div
+            style={{
+              fontSize: 'clamp(80px,11vw,190px)',
+              fontWeight: 900,
+              color: '#FFD166',
+              lineHeight: 1,
+              fontVariantNumeric: 'tabular-nums',
+              animation: 'dp-pop .5s ease-out'
+            }}
+          >
+            {lobbyCount}
+          </div>
+          <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.62)', marginTop: 6 }}>
+            人已打开手机等待开局
+          </div>
+          <div style={{ marginTop: '2.4vh', fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.45)', lineHeight: 1.8 }}>
+            本局 {session.duration_seconds} 秒 · 结束后按名次发放积分
+          </div>
+        </div>
+
+        <div className="dp-card" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+          <div style={{ background: '#fff', padding: 14, borderRadius: 16, lineHeight: 0 }}>
+            <QRCodeSVG value={joinUrl} size={220} level="M" />
+          </div>
+          <div style={{ fontSize: 'clamp(15px,1.3vw,22px)', fontWeight: 800, marginTop: 16 }}>
+            扫码进入数钱大作战
+          </div>
+          <div style={{ fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.45)', marginTop: 6 }}>
+            请保持页面打开，倒计时开始后自动进入
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="dp-card" style={{ flex: 1 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+        <div>
+          <div style={{ fontSize: 'clamp(13px,1.1vw,18px)', color: 'rgba(255,255,255,.55)', letterSpacing: 2 }}>
+            {session.status === 'settled' ? '最终排名' : '距离结束'}
+          </div>
+          <div
+            style={{
+              fontSize: 'clamp(42px,6vw,100px)',
+              fontWeight: 900,
+              lineHeight: 1,
+              fontVariantNumeric: 'tabular-nums',
+              color: session.status === 'settled' ? '#7CE0D3' : remaining <= 10 ? '#FF7A7A' : '#FFD166'
+            }}
+          >
+            {session.status === 'settled' ? '已结算' : remaining > 0 ? `${remaining}s` : '时间到'}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '.8vw', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <MiniStat label="参与人数" value={fmt(stats.participant_count)} />
+          <MiniStat label="累计金额" value={`¥${fmt(stats.total_score)}`} />
+          <MiniStat label="最高连击" value={`x${fmt(stats.max_combo)}`} />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '.7vh', marginTop: '1.6vh', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        {top.map((p, i) => (
+          <div
+            key={p.employee_id}
+            className="dp-row"
+            style={{
+              background: i === 0 ? 'linear-gradient(90deg, rgba(255,209,102,.22), rgba(255,209,102,.03))' : undefined,
+              border: i === 0 ? '1px solid rgba(255,209,102,.4)' : undefined
+            }}
+          >
+            <div style={{ width: 'clamp(30px,2.6vw,46px)', textAlign: 'center', fontWeight: 900, fontSize: 'clamp(16px,1.5vw,26px)', color: i < 3 ? '#FFD166' : 'rgba(255,255,255,.5)' }}>
+              {p.rank_no}
+            </div>
+            <div style={{ width: 'clamp(130px,11vw,200px)', overflow: 'hidden' }}>
+              <div style={{ fontSize: 'clamp(16px,1.5vw,26px)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+              <div style={{ fontSize: 'clamp(10px,.8vw,13px)', opacity: 0.45 }}>{p.department || '—'}</div>
+            </div>
+            <div style={{ flex: 1, height: 'clamp(9px,1vh,16px)', background: 'rgba(255,255,255,.07)', borderRadius: 999 }}>
+              <div className="dp-bar" style={{ width: `${(p.score / maxScore) * 100}%` }} />
+            </div>
+            <div style={{ width: 'clamp(100px,8vw,160px)', textAlign: 'right', fontSize: 'clamp(16px,1.6vw,28px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums' }}>
+              ¥{fmt(p.score)}
+            </div>
+          </div>
+        ))}
+        {top.length === 0 && (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.4)', fontSize: 'clamp(14px,1.2vw,20px)' }}>
+            {session.status === 'running' ? '还没有人提交成绩' : '本局暂无成绩'}
+          </div>
+        )}
+      </div>
+
+      {session.status === 'running' && remaining <= 0 && (
+        <div style={{ marginTop: '1vh', textAlign: 'center', color: '#FFD166', fontWeight: 800, fontSize: 'clamp(14px,1.3vw,22px)' }}>
+          时间到 · 等待主持人结算发奖
+        </div>
+      )}
+      {session.status === 'settled' && (
+        <div style={{ marginTop: '1vh', textAlign: 'center', color: 'rgba(255,255,255,.65)', fontSize: 'clamp(13px,1.1vw,18px)' }}>
+          本局已结算 · 奖励已发放到员工积分
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AuctionScene({ auction, remaining }) {
+  const item = auction?.item
+
+  if (!item) {
+    return (
+      <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 'clamp(50px,7vw,100px)', marginBottom: 16 }}>🔨</div>
+        <div style={{ fontSize: 'clamp(18px,1.8vw,32px)', color: 'rgba(255,255,255,.55)' }}>
+          等待主持人上架拍品
+        </div>
+      </div>
+    )
+  }
+
+  if (auction.mode === 'settled') {
+    return (
+      <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4 }}>
+          本件拍品
+        </div>
+        <div style={{ fontSize: 'clamp(20px,2.2vw,38px)', fontWeight: 900, marginTop: 6 }}>
+          {item.item_name}
+        </div>
+
+        {item.is_trial ? (
+          <>
+            <div style={{ fontSize: 'clamp(34px,4.5vw,80px)', fontWeight: 900, color: '#7CE0D3', marginTop: '3vh' }}>
+              🧪 试拍结束
+            </div>
+            <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.6)', marginTop: 8 }}>
+              冻结积分已原路退回 · 不产生得标者
+            </div>
+            <div style={{ fontSize: 'clamp(26px,3vw,52px)', fontWeight: 900, color: '#FFD166', marginTop: '2vh' }}>
+              试拍最高价 {fmt(auction.stats?.highest_bid)} 分
+            </div>
+          </>
+        ) : auction.winner ? (
+          <>
+            <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4, marginTop: '3vh' }}>
+              得 标 者
+            </div>
+            <div style={{ fontSize: 'clamp(46px,6vw,110px)', fontWeight: 900, color: '#FFD166', lineHeight: 1.1, animation: 'dp-pop .6s ease-out' }}>
+              {auction.winner.name}
+            </div>
+            <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.55)', marginTop: 6 }}>
+              {auction.winner.department} · {auction.winner.employee_no}
+            </div>
+            <div style={{ fontSize: 'clamp(30px,3.6vw,64px)', fontWeight: 900, color: '#FF8F5E', marginTop: '2vh' }}>
+              {fmt(auction.winner.win_points)} 分
+            </div>
+          </>
+        ) : (
+          <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.6)', marginTop: '4vh' }}>
+            本件流标（无人出价）
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: '2vw', marginTop: '4vh', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <MiniStat label="最高价" value={`${fmt(auction.stats?.highest_bid)} 分`} />
+          <MiniStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
+          <MiniStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
+        </div>
+      </div>
+    )
+  }
+
+  if (auction.mode === 'next') {
+    return (
+      <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4 }}>
+          下一件拍品
+        </div>
+        <div style={{ fontSize: 'clamp(36px,5vw,90px)', fontWeight: 900, color: '#FFD166', marginTop: 10 }}>
+          {item.item_name}
+        </div>
+        <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.55)', marginTop: 12 }}>
+          起标 {fmt(item.base_points)} 分 · 开始时间 {fmtTime(item.start_time)}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="dp-card" style={{ flex: 1 }}>
+      <div className="dp-auction">
+        <div style={{ textAlign: 'center', minWidth: 0 }}>
+          {item.image_url ? (
+            <img
+              src={item.image_url}
+              alt={item.item_name}
+              style={{ maxHeight: '46vh', maxWidth: '100%', borderRadius: 18, objectFit: 'contain' }}
+            />
+          ) : (
+            <div style={{ fontSize: 'clamp(70px,10vw,160px)', lineHeight: 1 }}>🎁</div>
+          )}
+        </div>
+
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 'clamp(26px,3vw,54px)', fontWeight: 900, lineHeight: 1.12 }}>
+              {item.item_name}
+            </div>
+            {item.is_trial && (
+              <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '3px 12px', fontSize: 'clamp(10px,.9vw,14px)', fontWeight: 800 }}>
+                🧪 试拍
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.5)', marginTop: 6 }}>
+            起标 {fmt(item.base_points)} 分
+            {item.description ? ` · ${item.description}` : ''}
+          </div>
+
+          <div
+            style={{
+              marginTop: '2.2vh',
+              fontSize: 'clamp(44px,6vw,100px)',
+              fontWeight: 900,
+              fontVariantNumeric: 'tabular-nums',
+              color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
+              lineHeight: 1.05
+            }}
+          >
+            {remaining > 0 ? `${remaining}s` : '等待结标'}
+          </div>
+          <div style={{ fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.42)', marginBottom: '2vh' }}>
+            {remaining > 0 ? '距离截标' : '已到结束时间，等待主持人结标'}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '.8vw' }}>
+            <div className="dp-stat" style={{ border: '1px solid rgba(255,209,102,.35)', background: 'rgba(255,209,102,.1)' }}>
+              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>当前最高价</div>
+              <div style={{ fontSize: 'clamp(26px,3vw,52px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                {auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
+              </div>
+            </div>
+            <div className="dp-stat">
+              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价人数</div>
+              <div style={{ fontSize: 'clamp(24px,2.6vw,44px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                {fmt(auction.stats?.bidder_count)}
+              </div>
+            </div>
+            <div className="dp-stat">
+              <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: .6 }}>出价总次数</div>
+              <div style={{ fontSize: 'clamp(24px,2.6vw,44px)', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                {fmt(auction.stats?.bid_count)}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ marginTop: '1.4vh', fontSize: 'clamp(11px,.95vw,15px)', color: 'rgba(255,255,255,.42)' }}>
+            {auction.last_bid_at ? `最近出价 ${fmtTime(auction.last_bid_at)}` : '等待第一口价'}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
 
 function MiniStat({ label, value }) {
   return (
-    <div className="dp-stat" style={{ flex: 1, minWidth: 80 }}>
+    <div className="dp-stat" style={{ minWidth: 90 }}>
       <div style={{ fontSize: 'clamp(9px,.8vw,13px)', opacity: 0.5, marginBottom: 2 }}>{label}</div>
-      <div style={{ fontSize: 'clamp(14px,1.35vw,24px)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <div style={{ fontSize: 'clamp(15px,1.4vw,24px)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {value}
       </div>
     </div>

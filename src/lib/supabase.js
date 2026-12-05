@@ -309,6 +309,23 @@ export const db = {
     return data || { mode: 'none' }
   },
 
+  // 展示大屏当前画面模式：idle / game / auction
+  getDisplayMode: async () => {
+    const { data, error } = await supabase.rpc('get_display_mode')
+    if (error) throw error
+    return ['idle', 'game', 'auction'].includes(data) ? data : 'idle'
+  },
+
+  // 切换展示大屏画面（管理员或展示账号）
+  setDisplayMode: async (operatorId, mode) => {
+    const { data, error } = await supabase.rpc('set_display_mode', {
+      p_mode: mode,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
   // 积分预算统计（管理员）
   getPointsBudgetStats: async (operatorId) => {
     const { data, error } = await supabase.rpc('get_points_budget_stats', {
