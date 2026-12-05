@@ -172,7 +172,10 @@ export default function Display() {
     <div className="dp-root" style={{ background: theme }}>
       <style>{`
         .dp-root {
-          min-height: 100vh;
+          height: 100vh;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
           box-sizing: border-box;
           padding: 2.2vh 3vw;
           color: #fff;
@@ -204,7 +207,7 @@ export default function Display() {
           font-variant-numeric: tabular-nums;
         }
         .dp-scene {
-          height: calc(100vh - 12vh);
+          flex: 1;
           min-height: 0;
           animation: dp-fade .38s ease-out;
           display: flex;
@@ -309,8 +312,8 @@ export default function Display() {
           100% { transform: scale(1); opacity: 1; }
         }
         @media (max-width: 900px) {
-          .dp-root { overflow: auto; }
-          .dp-scene { height: auto; min-height: 80vh; }
+          .dp-root { overflow: auto; height: auto; min-height: 100vh; }
+          .dp-scene { height: auto; flex: none; min-height: 80vh; }
           .dp-two-col, .dp-auction { grid-template-columns: 1fr; }
           .dp-auction-live { grid-template-columns: 1fr !important; gap: 2vh !important; }
           .dp-auction-live > div:first-child { min-height: 32vh; }
