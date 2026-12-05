@@ -5,13 +5,15 @@ import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
 
 export default function MyBids() {
-  const { employee } = useAuth()
+  const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
   const [bids, setBids] = useState([])
   const isAdmin = employee?.role === 'admin'
 
   useEffect(() => {
+    refreshEmployee()
     loadBids()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const loadBids = async () => {
@@ -75,7 +77,13 @@ export default function MyBids() {
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: 18, fontWeight: 700, color: '#FF6B35' }}>{b.bid_points} 分</div>
                 <span className={`badge ${b.status === 'won' ? 'badge-active' : b.status === 'lost' ? 'badge-settled' : 'badge-pending'}`}>
-                  {b.status === 'active' ? '出价中' : b.status === 'won' ? '🏆 得标' : b.status === 'lost' ? '未得标' : b.status}
+                  {b.status === 'active'
+                    ? '出价中'
+                    : b.status === 'won'
+                      ? '🏆 得标'
+                      : b.status === 'lost'
+                        ? (b.item?.is_trial ? '试拍结束（已退回）' : '未得标')
+                        : b.status}
                 </span>
               </div>
             </div>

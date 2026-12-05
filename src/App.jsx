@@ -4,7 +4,6 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import MyPoints from './pages/MyPoints'
 import MyQR from './pages/MyQR'
-import Ranking from './pages/Ranking'
 import Game from './pages/Game'
 import GameMaster from './pages/GameMaster'
 import Auction from './pages/Auction'
@@ -16,6 +15,7 @@ import Admin from './pages/Admin'
 import MoneyGame from './pages/MoneyGame'
 import StageDemo from './pages/StageDemo'
 import Stage from './pages/Stage'
+import Display from './pages/Display'
 
 // 路由守卫：未登录跳转到登录页
 function ProtectedRoute({ children }) {
@@ -43,6 +43,15 @@ function GameMasterRoute({ children }) {
   return children
 }
 
+// 展示大屏：展示账号或管理员可进入
+function DisplayRoute({ children }) {
+  const { employee, loading } = useAuth()
+  if (loading) return <div className="loading">加载中...</div>
+  if (!employee) return <Navigate to="/login" />
+  if (employee.role !== 'display' && employee.role !== 'admin') return <Navigate to="/" />
+  return children
+}
+
 export default function App() {
   return (
     <Routes>
@@ -50,7 +59,6 @@ export default function App() {
       <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
       <Route path="/points" element={<ProtectedRoute><MyPoints /></ProtectedRoute>} />
       <Route path="/my-qr" element={<ProtectedRoute><MyQR /></ProtectedRoute>} />
-      <Route path="/ranking" element={<ProtectedRoute><Ranking /></ProtectedRoute>} />
       <Route path="/game" element={<ProtectedRoute><Game /></ProtectedRoute>} />
       <Route path="/game-master" element={<GameMasterRoute><GameMaster /></GameMasterRoute>} />
       <Route path="/auction" element={<ProtectedRoute><Auction /></ProtectedRoute>} />
@@ -61,6 +69,7 @@ export default function App() {
       <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
       <Route path="/money-game" element={<ProtectedRoute><MoneyGame live /></ProtectedRoute>} />
       <Route path="/stage" element={<Stage />} />
+      <Route path="/display" element={<DisplayRoute><Display /></DisplayRoute>} />
       <Route path="/money-demo" element={<MoneyGame />} />
       <Route path="/stage-demo" element={<StageDemo />} />
       <Route path="*" element={<Navigate to="/" />} />

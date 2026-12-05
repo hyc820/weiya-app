@@ -10,7 +10,9 @@ const ROLE_MAP = {
   gamemaster: 'gamemaster',
   关主: 'gamemaster',
   employee: 'employee',
-  员工: 'employee'
+  员工: 'employee',
+  display: 'display',
+  展示: 'display'
 }
 
 function parseEmployeeCsv(text) {
@@ -78,14 +80,19 @@ export default function Admin() {
   const [importPreview, setImportPreview] = useState({ rows: [], errors: [] })
   const [importing, setImporting] = useState(false)
   const [showItemForm, setShowItemForm] = useState(false)
-  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false })
+  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false })
   const [message, setMessage] = useState('')
+
+  // ===== 积分预算 =====
+  const [budgetStats, setBudgetStats] = useState(null)
+  const [budgetInput, setBudgetInput] = useState('')
 
   // ===== 热场游戏 =====
   const [gameSessions, setGameSessions] = useState([])
   const [gameCurrent, setGameCurrent] = useState(null)
   const [gameTop, setGameTop] = useState([])
   const [gameStats, setGameStats] = useState({ participant_count: 0, total_score: 0, max_combo: 0 })
+  const [gameLobbyCount, setGameLobbyCount] = useState(0)
   const [gameBusy, setGameBusy] = useState(false)
   const [gameForm, setGameForm] = useState({
     title: '数钱大作战',
@@ -116,6 +123,7 @@ export default function Admin() {
   const TABS = [
     { key: 'employees', icon: '👥', label: '员工管理', desc: '积分调整、名单' },
     { key: 'items', icon: '🎁', label: '商品管理', desc: '新增、结标、删除' },
+    { key: 'budget', icon: '💰', label: '积分预算', desc: '上限、发放统计' },
     { key: 'games', icon: '🎮', label: '游戏记录', desc: '撤销加分' },
     { key: 'announcements', icon: '📢', label: '活动公告', desc: '编辑、隐藏' },
     { key: 'money', icon: '💴', label: '热场游戏', desc: '发起、结算数钱' },
@@ -127,6 +135,7 @@ export default function Admin() {
     setTab(key)
     if (key === 'employees') loadEmployees()
     if (key === 'items') loadItems()
+    if (key === 'budget') loadBudget()
     if (key === 'records') loadRecords()
     if (key === 'games') loadGameRecords()
     if (key === 'announcements') loadAnnouncements()
@@ -249,6 +258,40 @@ export default function Admin() {
     }
   }
 
+  // ===== 积分预算 =====
+  const loadBudget = async (syncInput = false) => {
+    try {
+      const s = await db.getPointsBudgetStats(employee.id)
+      setBudgetStats(s)
+      if (syncInput) setBudgetInput(String(s.budget ?? 0))
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== 'budget') return
+    loadBudget(true)
+    const timer = setInterval(() => loadBudget(false), 5000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  const handleSaveBudget = async () => {
+    const num = parseInt(budgetInput, 10)
+    if (isNaN(num) || num < 0) {
+      showMsg('❌ 请输入不小于 0 的整数')
+      return
+    }
+    try {
+      await db.setPointsBudget(employee.id, num)
+      showMsg('✅ 积分预算上限已更新')
+      loadBudget(true)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
   // ===== 热场游戏 =====
   const loadGameAdmin = async () => {
     try {
@@ -257,15 +300,18 @@ export default function Admin() {
       const cur = list[0] || null
       setGameCurrent(cur)
       if (cur) {
-        const [top, stats] = await Promise.all([
+        const [top, stats, lobby] = await Promise.all([
           db.getGameLeaderboard(cur.id, 10),
-          db.getGameStats(cur.id)
+          db.getGameStats(cur.id),
+          db.getGameLobbyCount(cur.id)
         ])
         setGameTop(top)
         setGameStats(stats)
+        setGameLobbyCount(lobby)
       } else {
         setGameTop([])
         setGameStats({ participant_count: 0, total_score: 0, max_combo: 0 })
+        setGameLobbyCount(0)
       }
     } catch (e) {
       showMsg('❌ ' + e.message)
@@ -416,8 +462,11 @@ export default function Admin() {
     }
   }
 
-  const handleSettle = async (itemId, itemName) => {
-    if (!confirm(`确认结算「${itemName}」？结算后不可撤销。`)) return
+  const handleSettle = async (itemId, itemName, isTrial) => {
+    const tip = isTrial
+      ? `确认结束试拍「${itemName}」？\n结束后所有冻结积分原路退回，不扣分、不产生得标者。`
+      : `确认结算「${itemName}」？结算后不可撤销。`
+    if (!confirm(tip)) return
     try {
       const result = await db.settleAuction(itemId)
       showMsg(result)
@@ -458,7 +507,8 @@ export default function Admin() {
       base: '100',
       start: toLocalInput(new Date()),
       end: toLocalInput(new Date(Date.now() + 2 * 3600000)),
-      isBlind: false
+      isBlind: false,
+      isTrial: false
     })
     setShowItemForm(true)
   }
@@ -477,7 +527,7 @@ export default function Admin() {
     if (end <= start) return showMsg('结束时间必须晚于开始时间')
 
     try {
-      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind)
+      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial)
       showMsg('✅ 商品已创建')
       setShowItemForm(false)
       loadItems()
@@ -698,10 +748,10 @@ export default function Admin() {
                       flex: 1,
                       padding: 10,
                       fontSize: 13,
-                      background: form.isBlind ? '#f0f0f0' : '#FF6B35',
-                      color: form.isBlind ? '#333' : 'white'
+                      background: !form.isBlind && !form.isTrial ? '#FF6B35' : '#f0f0f0',
+                      color: !form.isBlind && !form.isTrial ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: false })}
+                    onClick={() => setForm({ ...form, isBlind: false, isTrial: false })}
                   >公开竞拍</button>
                   <button
                     type="button"
@@ -713,11 +763,27 @@ export default function Admin() {
                       background: form.isBlind ? '#FF6B35' : '#f0f0f0',
                       color: form.isBlind ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: true })}
+                    onClick={() => setForm({ ...form, isBlind: true, isTrial: false })}
                   >盲盒竞拍</button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      flex: 1,
+                      padding: 10,
+                      fontSize: 13,
+                      background: form.isTrial ? '#2A9D8F' : '#f0f0f0',
+                      color: form.isTrial ? 'white' : '#333'
+                    }}
+                    onClick={() => setForm({ ...form, isBlind: false, isTrial: true })}
+                  >🧪 试拍</button>
                 </div>
                 <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
-                  盲盒结标前对外只显示「盲盒N」，并隐藏图片与描述；结标后显示「盲盒N-真实名称」。
+                  {form.isTrial
+                    ? '试拍：员工照常冻结积分出价，结标后所有冻结积分原路退回，不扣分、不产生得标者。'
+                    : form.isBlind
+                      ? '盲盒结标前对外只显示「盲盒N」，并隐藏图片与描述；结标后显示「盲盒N-真实名称」。'
+                      : '公开竞拍：商品名称、图片和描述对所有员工可见。'}
                 </p>
 
                 <label style={{ fontSize: 13, color: '#666' }}>开始时间</label>
@@ -747,7 +813,12 @@ export default function Admin() {
             <div className="card" key={item.id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <div style={{ fontWeight: 600 }}>{adminItemLabel(item)}</div>
+                  <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    {adminItemLabel(item)}
+                    {item.is_trial && (
+                      <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
+                    )}
+                  </div>
                   <div style={{ fontSize: 12, color: '#999' }}>
                     起标 {item.base_points} 分 · {item.end_time ? new Date(item.end_time).toLocaleString('zh-CN') : '未设置'}
                   </div>
@@ -760,7 +831,7 @@ export default function Admin() {
                 <button
                   className="btn btn-danger"
                   style={{ marginTop: 12 }}
-                  onClick={() => handleSettle(item.id, item.item_name)}
+                  onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
                 >立即结标</button>
               )}
               <button
@@ -776,6 +847,68 @@ export default function Admin() {
             </div>
           ))}
         </>
+      )}
+
+      {/* 积分预算 */}
+      {tab === 'budget' && (
+        <div style={{ padding: 12 }}>
+          <div className="card">
+            <h3 style={{ fontSize: 16, marginBottom: 8 }}>积分发放上限</h3>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 10 }}>
+              设置本次活动最多可发放的积分总额。已发放累计达到上限后，剩余可发会显示为 0 或负数，请及时控制后续加分。
+            </p>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                id="budget-input"
+                className="input"
+                type="number"
+                inputMode="numeric"
+                style={{ marginBottom: 0, flex: 1 }}
+                value={budgetInput}
+                onChange={(e) => setBudgetInput(e.target.value)}
+                placeholder="例如：50000"
+              />
+              <button className="btn btn-primary" style={{ width: 'auto', padding: '0 16px' }} onClick={handleSaveBudget}>
+                保存上限
+              </button>
+            </div>
+            {budgetStats && Number(budgetStats.budget) === 0 && (
+              <div style={{ marginTop: 10, fontSize: 12, color: '#A66300', lineHeight: 1.6 }}>
+                尚未设置上限。请先填入本次活动计划发放的积分总额，保存后即可看到剩余可发。
+              </div>
+            )}
+          </div>
+
+          {budgetStats && (
+            <>
+              <div className="card">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <BudgetItem label="预算上限" value={budgetStats.budget} />
+                  <BudgetItem label="已发放累计" value={budgetStats.issued} color="#FF6B35" />
+                  <BudgetItem
+                    label="剩余可发"
+                    value={budgetStats.remaining}
+                    color={budgetStats.remaining < 0 ? '#E63946' : '#16C79A'}
+                  />
+                  <BudgetItem label="员工当前持有" value={budgetStats.holdings} />
+                  <BudgetItem label="拍卖冻结中" value={budgetStats.locked} color="#F9A826" />
+                  <BudgetItem label="拍卖已消耗" value={budgetStats.auction_spent} color="#E63946" />
+                  <BudgetItem label="撤销扣回" value={budgetStats.revoked} />
+                  <BudgetItem label="参与员工数" value={budgetStats.players} />
+                </div>
+              </div>
+
+              <div className="card" style={{ background: '#FFF8E1' }}>
+                <div style={{ fontSize: 12, color: '#A66300', lineHeight: 1.8 }}>
+                  · 已发放累计：所有正面积分流水（报到、游戏、管理员加分等）之和。<br />
+                  · 剩余可发 = 预算上限 − 已发放累计。<br />
+                  · 员工当前持有：员工现有积分总和；拍卖冻结中：出价暂时冻结、尚未结标的积分。<br />
+                  · 拍卖已消耗：已经结标扣除的积分；试拍结标退回的积分不计入消耗。
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {/* 游戏记录 */}
@@ -923,9 +1056,16 @@ export default function Admin() {
         <div style={{ padding: 12 }}>
           <button
             className="btn btn-primary"
+            onClick={() => window.open(`${import.meta.env.BASE_URL}display`, '_blank')}
+          >
+            🖥️ 打开展示大屏（游戏 + 拍卖）
+          </button>
+          <button
+            className="btn btn-outline"
+            style={{ marginTop: 8 }}
             onClick={() => window.open(`${import.meta.env.BASE_URL}stage`, '_blank')}
           >
-            🖥️ 打开大屏（新窗口）
+            仅数钱游戏大屏
           </button>
 
           {gameCurrent ? (
@@ -971,16 +1111,22 @@ export default function Admin() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 8, marginTop: 14, textAlign: 'center' }}>
-                <div style={{ flex: 1, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
+              <div style={{ display: 'flex', gap: 8, marginTop: 14, textAlign: 'center', flexWrap: 'wrap' }}>
+                {gameCurrent.status === 'waiting' && (
+                  <div style={{ flex: 1, minWidth: 90, background: '#E8F5E9', borderRadius: 8, padding: '8px 4px' }}>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: '#2A9D8F' }}>{gameLobbyCount}</div>
+                    <div style={{ fontSize: 11, color: '#666' }}>已进入等待</div>
+                  </div>
+                )}
+                <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>{Number(gameStats.participant_count || 0)}</div>
                   <div style={{ fontSize: 11, color: '#999' }}>参与人数</div>
                 </div>
-                <div style={{ flex: 1, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
+                <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>¥{Number(gameStats.total_score || 0).toLocaleString('zh-CN')}</div>
                   <div style={{ fontSize: 11, color: '#999' }}>累计金额</div>
                 </div>
-                <div style={{ flex: 1, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
+                <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>x{Number(gameStats.max_combo || 0)}</div>
                   <div style={{ fontSize: 11, color: '#999' }}>最高连击</div>
                 </div>
@@ -1198,9 +1344,13 @@ export default function Admin() {
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>💴 数钱大作战</h4>
             <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 10 }}>
-              已整合为正式版：在「热场游戏」中创建并发起，员工从首页进入，大屏打开 /stage。
-              原型页 /money-demo 与 /stage-demo 仍保留，可用于演示或回滚。
+              已整合为正式版：在「热场游戏」中创建并发起，员工从首页进入，大屏打开 /display（展示账号）
+              或 /stage（仅游戏）。原型页 /money-demo 与 /stage-demo 仍保留，可用于演示或回滚。
             </p>
+            <div style={{ padding: 10, background: '#E8F5E9', borderRadius: 8, fontSize: 12, color: '#2A7F72', lineHeight: 1.7, marginBottom: 10 }}>
+              展示账号：<b>DISPLAY01</b>（现场大屏）<br />
+              用该工号在大屏设备登录后会自动进入 /display，只读展示游戏与拍卖，不计积分、不参与排名。
+            </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <a
                 href={`${import.meta.env.BASE_URL}money-game`}
@@ -1220,7 +1370,7 @@ export default function Admin() {
                 员工端入口
               </a>
               <a
-                href={`${import.meta.env.BASE_URL}stage`}
+                href={`${import.meta.env.BASE_URL}display`}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -1234,7 +1384,7 @@ export default function Admin() {
                   textDecoration: 'none'
                 }}
               >
-                大屏入口
+                展示大屏
               </a>
             </div>
           </div>
@@ -1366,6 +1516,17 @@ export default function Admin() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function BudgetItem({ label, value, color = '#333' }) {
+  return (
+    <div style={{ background: '#fafafa', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
+      <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums' }}>
+        {Number(value || 0).toLocaleString('zh-CN')}
+      </div>
     </div>
   )
 }

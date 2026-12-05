@@ -14,8 +14,8 @@ export default function Login() {
       return
     }
     try {
-      await login(empNo)
-      navigate('/')
+      const emp = await login(empNo)
+      navigate(emp?.role === 'display' ? '/display' : '/')
     } catch (e) {
       setError(e.message || '登录失败')
     }

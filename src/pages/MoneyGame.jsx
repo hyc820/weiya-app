@@ -37,6 +37,7 @@ export default function MoneyGame({ live = false }) {
   const [myResult, setMyResult] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [lobbyCount, setLobbyCount] = useState(0)
 
   const idRef = useRef(1)
   const startAtRef = useRef(0)
@@ -399,6 +400,27 @@ export default function MoneyGame({ live = false }) {
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, phase])
+
+  // 等待阶段：上报在线心跳，显示已进入人数
+  useEffect(() => {
+    if (!live || !session?.id || session.status !== 'waiting' || !employee?.id) return
+    let cancelled = false
+    const beat = async () => {
+      try {
+        const count = await db.heartbeatGameLobby(session.id, employee.id)
+        if (!cancelled) setLobbyCount(count)
+      } catch {
+        // 心跳失败不影响游戏
+      }
+    }
+    beat()
+    const timer = setInterval(beat, 5000)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, session?.id, session?.status, employee?.id])
 
   // 倒计时
   useEffect(() => {
@@ -881,6 +903,9 @@ export default function MoneyGame({ live = false }) {
               >
                 等待主持人开始…<br />
                 开始后手机会自动进入倒计时，请保持此页面打开。
+                <div style={{ marginTop: 10, color: '#FFD166', fontWeight: 800 }}>
+                  当前已有 {lobbyCount} 人进入等待
+                </div>
               </div>
             </>
           ) : (

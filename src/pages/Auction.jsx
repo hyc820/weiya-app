@@ -26,7 +26,7 @@ export default function Auction() {
     const { data } = await supabase
       .from('auction_items_public')
       .select('*')
-      .order('start_time', { ascending: true })
+      .order('created_at', { ascending: false })
     setItems(data || [])
   }
 
@@ -55,7 +55,12 @@ export default function Auction() {
           onClick={() => navigate(`/bid/${item.id}`)}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h3 style={{ fontSize: 17 }}>{isAdmin ? adminItemLabel(item) : item.item_name}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: 17 }}>{isAdmin ? adminItemLabel(item) : item.item_name}</h3>
+              {item.is_trial && (
+                <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
+              )}
+            </div>
             {getStatusBadge(item.status)}
           </div>
           {item.image_url && (
@@ -65,12 +70,17 @@ export default function Auction() {
             <span>起标：{item.base_points} 分</span>
             <span>数量：{item.quantity}</span>
           </div>
+          {item.is_trial && (
+            <div style={{ fontSize: 12, color: '#2A9D8F', background: '#E8F5E9', borderRadius: 8, padding: '6px 10px', marginBottom: 12 }}>
+              试拍商品：出价会暂时冻结积分，截标后原路退回，不扣分
+            </div>
+          )}
           {item.status === 'active' && (
             <button
               className="btn btn-primary"
               onClick={(e) => { e.stopPropagation(); navigate(`/bid/${item.id}`) }}
             >
-              我要竞标
+              {item.is_trial ? '我要试拍' : '我要竞标'}
             </button>
           )}
           {(item.status === 'settled' || (isAdmin && item.status === 'active')) && (

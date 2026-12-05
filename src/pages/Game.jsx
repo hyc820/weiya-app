@@ -14,7 +14,7 @@ const GAMES = [
 export default function Game() {
   const { employee } = useAuth()
   const navigate = useNavigate()
-  const [completed, setCompleted] = useState([])
+  const [counts, setCounts] = useState({})
 
   useEffect(() => {
     loadCompleted()
@@ -25,7 +25,11 @@ export default function Game() {
       .from('game_record')
       .select('game_name')
       .eq('employee_id', employee.id)
-    setCompleted((data || []).map((r) => r.game_name))
+    const next = {}
+    ;(data || []).forEach((r) => {
+      next[r.game_name] = (next[r.game_name] || 0) + 1
+    })
+    setCounts(next)
   }
 
   return (
@@ -38,17 +42,21 @@ export default function Game() {
 
       <div className="card">
         {GAMES.map((game) => {
-          const isDone = completed.includes(game.name)
+          const played = counts[game.name] || 0
+          const done = played >= 2
           return (
             <div className="list-item" key={game.name}>
               <div>
                 <div style={{ fontWeight: 500 }}>{game.name}</div>
                 <div style={{ fontSize: 12, color: '#999' }}>
-                  积分奖励：{game.min} ~ {game.max} 分
+                  积分奖励：{game.min} ~ {game.max} 分 · 已参加 {played}/2
                 </div>
               </div>
-              <span className={`badge ${isDone ? 'badge-active' : 'badge-pending'}`}>
-                {isDone ? '✅ 已完成' : '◻ 未完成'}
+              <span
+                className={`badge ${done ? 'badge-settled' : played === 1 ? 'badge-active' : 'badge-pending'}`}
+                style={done ? { background: '#e8e8e8', color: '#999' } : undefined}
+              >
+                {done ? '2/2 已完成' : played === 1 ? '1/2 还可参加 1 次' : '0/2 未参加'}
               </span>
             </div>
           )
@@ -57,7 +65,7 @@ export default function Game() {
 
       <div className="card" style={{ background: '#FFF8E1' }}>
         <p style={{ fontSize: 13, color: '#666' }}>
-          💡 请到各游戏摊位，由关主扫描您的工号二维码加分。每个游戏只能参加一次。
+          💡 请到各游戏摊位，由关主扫描您的工号二维码加分。每个游戏最多参加 2 次。
         </p>
       </div>
     </div>

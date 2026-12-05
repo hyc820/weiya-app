@@ -84,14 +84,15 @@ export const db = {
     if (error) throw error
   },
 
-  // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号）
-  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false) => {
+  // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍）
+  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false) => {
     const { data, error } = await supabase.rpc('create_auction_item', {
       p_name: name,
       p_base: basePoints,
       p_start: startTime,
       p_end: endTime,
-      p_is_blind: isBlind
+      p_is_blind: isBlind,
+      p_is_trial: isTrial
     })
     if (error) throw error
     return data
@@ -280,5 +281,50 @@ export const db = {
     })
     if (error) throw error
     return data || []
+  },
+
+  // 游戏等待人数：进入页面时每 5 秒心跳一次
+  heartbeatGameLobby: async (sessionId, employeeId) => {
+    const { data, error } = await supabase.rpc('heartbeat_game_lobby', {
+      p_session_id: sessionId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return Number(data || 0)
+  },
+
+  // 游戏等待人数（公开）
+  getGameLobbyCount: async (sessionId) => {
+    const { data, error } = await supabase.rpc('get_game_lobby_count', {
+      p_session_id: sessionId
+    })
+    if (error) throw error
+    return Number(data || 0)
+  },
+
+  // 展示大屏：当前/下一件拍品 + 实时出价统计（公开）
+  getDisplayAuction: async () => {
+    const { data, error } = await supabase.rpc('get_display_auction')
+    if (error) throw error
+    return data || { mode: 'none' }
+  },
+
+  // 积分预算统计（管理员）
+  getPointsBudgetStats: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_points_budget_stats', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data || {}
+  },
+
+  // 设置积分发放上限（管理员）
+  setPointsBudget: async (operatorId, budget) => {
+    const { data, error } = await supabase.rpc('set_points_budget', {
+      p_operator_id: operatorId,
+      p_budget: budget
+    })
+    if (error) throw error
+    return data
   }
 }

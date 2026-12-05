@@ -21,6 +21,12 @@ export default function Home() {
     }
   }, [])
 
+  useEffect(() => {
+    if (employee?.role === 'display') {
+      navigate('/display', { replace: true })
+    }
+  }, [employee?.role])
+
   const loadGameStatus = async () => {
     try {
       const s = await db.getCurrentGameSession()
@@ -72,8 +78,10 @@ export default function Home() {
             <div style={{ fontSize: 32, fontWeight: 700 }}>{employee?.current_points || 0}</div>
           </div>
           <div>
-            <div style={{ fontSize: 12, opacity: 0.8 }}>即时排名</div>
-            <div style={{ fontSize: 32, fontWeight: 700 }}>#{employee?.rank_no || '-'}</div>
+            <div style={{ fontSize: 12, opacity: 0.8 }}>可用积分</div>
+            <div style={{ fontSize: 32, fontWeight: 700 }}>
+              {(employee?.current_points || 0) - (employee?.locked_points || 0)}
+            </div>
           </div>
         </div>
       </div>
@@ -142,8 +150,8 @@ export default function Home() {
       {/* 功能按钮 */}
       <div className="btn-grid">
         <button className="btn btn-secondary" onClick={() => navigate('/points')}>💰 我的积分</button>
-        <button className="btn btn-secondary" onClick={() => navigate('/ranking')}>🏆 排行榜</button>
         <button className="btn btn-secondary" onClick={() => navigate('/auction')}>🎁 竞标中心</button>
+        <button className="btn btn-secondary" onClick={() => navigate('/game')}>🎮 闯关游戏</button>
         <button className="btn btn-secondary" onClick={() => navigate('/announcement')}>📢 活动公告</button>
         <button className="btn btn-secondary" onClick={() => navigate('/my-bids')}>📋 我的出价</button>
         <button className="btn btn-secondary" onClick={() => navigate('/winners')}>🎉 得标结果</button>

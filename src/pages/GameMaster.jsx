@@ -154,6 +154,9 @@ export default function GameMaster() {
     setMessage('')
   }
 
+  const attemptsOf = (gameName) =>
+    completedGames.filter((r) => r.game_name === gameName).length
+
   return (
     <div className="app-container">
       <div className="navbar">
@@ -237,7 +240,8 @@ export default function GameMaster() {
             <h3 style={{ marginBottom: 12 }}>选择游戏</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {GAMES.map((g) => {
-                const done = completedGames.some((r) => r.game_name === g)
+                const used = attemptsOf(g)
+                const done = used >= 2
                 return (
                   <button
                     key={g}
@@ -255,7 +259,7 @@ export default function GameMaster() {
                     }}
                     onClick={() => !done && setSelectedGame(g)}
                   >
-                    {g}{done ? ' ✓' : ''}
+                    {g} {used}/2{used === 1 ? ' · 可再参加 1 次' : ''}
                   </button>
                 )
               })}

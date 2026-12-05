@@ -12,6 +12,7 @@ export default function Stage() {
   const [session, setSession] = useState(null)
   const [top, setTop] = useState([])
   const [stats, setStats] = useState({ participant_count: 0, total_score: 0, max_combo: 0 })
+  const [lobbyCount, setLobbyCount] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [confetti, setConfetti] = useState([])
@@ -31,16 +32,19 @@ export default function Stage() {
         setSession(s)
         if (s) {
           offsetRef.current = new Date(s.server_now).getTime() - Date.now()
-          const [t, st] = await Promise.all([
+          const [t, st, lobby] = await Promise.all([
             db.getGameLeaderboard(s.id, 10),
-            db.getGameStats(s.id)
+            db.getGameStats(s.id),
+            db.getGameLobbyCount(s.id)
           ])
           if (cancelled) return
           setTop(t)
           setStats(st)
+          setLobbyCount(lobby)
         } else {
           setTop([])
           setStats({ participant_count: 0, total_score: 0, max_combo: 0 })
+          setLobbyCount(0)
         }
       } catch {
         // 网络抖动时忽略
@@ -217,6 +221,9 @@ export default function Stage() {
               {(session.rewards || []).length > 0
                 ? session.rewards.map((r) => `第 ${r.from}-${r.to} 名 +${r.points} 分`).join('　·　')
                 : '本局未配置积分奖励'}
+            </div>
+            <div style={{ marginTop: 14, fontSize: 'clamp(16px,1.6vw,26px)', color: '#FFD166', fontWeight: 800 }}>
+              已进入等待 <span style={{ fontSize: 'clamp(28px,3vw,48px)', fontVariantNumeric: 'tabular-nums' }}>{lobbyCount}</span> 人
             </div>
           </div>
         </div>
