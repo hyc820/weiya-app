@@ -326,6 +326,16 @@ export const db = {
     return data
   },
 
+  // 设置大屏当前拍品（管理员）
+  setDisplayItem: async (itemId, operatorId) => {
+    const { data, error } = await supabase.rpc('set_display_item', {
+      p_item_id: itemId,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
   // 积分预算统计（管理员）
   getPointsBudgetStats: async (operatorId) => {
     const { data, error } = await supabase.rpc('get_points_budget_stats', {

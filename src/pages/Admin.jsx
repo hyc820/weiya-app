@@ -519,6 +519,16 @@ export default function Admin() {
     }
   }
 
+  const handleSetDisplayItem = async (item) => {
+    try {
+      const msg = await db.setDisplayItem(item.id, employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
   const handleDeleteItem = async (item) => {
     const note =
       item.status === 'active'
@@ -902,6 +912,9 @@ export default function Admin() {
               </div>
             )}
           </div>
+          <div style={{ margin: '0 12px 8px', fontSize: 12, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
+            大屏拍卖只显示标记为「🖥️ 大屏当前」的拍品。多件同时进行中时，点「设为大屏当前」切换。
+          </div>
           {items.map((item) => (
             <div className="card" key={item.id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -910,6 +923,9 @@ export default function Admin() {
                     {adminItemLabel(item)}
                     {item.is_trial && (
                       <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
+                    )}
+                    {item.is_current && (
+                      <span className="badge" style={{ background: '#FFF3E0', color: '#B45309' }}>🖥️ 大屏当前</span>
                     )}
                   </div>
                   <div style={{ fontSize: 12, color: '#999' }}>
@@ -920,6 +936,13 @@ export default function Admin() {
                   {item.status === 'active' ? '进行中' : item.status === 'settled' ? '已结标' : '未开始'}
                 </span>
               </div>
+              {item.status === 'active' && !item.is_current && (
+                <button
+                  className="btn btn-outline"
+                  style={{ marginTop: 12 }}
+                  onClick={() => handleSetDisplayItem(item)}
+                >🖥️ 设为大屏当前</button>
+              )}
               {item.status === 'active' && (
                 <button
                   className="btn btn-danger"
