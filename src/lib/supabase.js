@@ -380,5 +380,24 @@ export const db = {
     })
     if (error) throw error
     return data
+  },
+
+  // 活动数据重置预览（管理员）
+  getActivityResetPreview: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_activity_reset_preview', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data || {}
+  },
+
+  // 清空试玩数据并重置全员积分（管理员）
+  resetActivityData: async (operatorId, confirmText) => {
+    const { data, error } = await supabase.rpc('reset_activity_data', {
+      p_operator_id: operatorId,
+      p_confirm: confirmText
+    })
+    if (error) throw error
+    return data || {}
   }
 }

@@ -59,7 +59,7 @@ function parseEmployeeCsv(text) {
 }
 
 export default function Admin() {
-  const { employee } = useAuth()
+  const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
   const [tab, setTab] = useState(null)
   const [employees, setEmployees] = useState([])
@@ -86,6 +86,11 @@ export default function Admin() {
   // ===== 积分预算 =====
   const [budgetStats, setBudgetStats] = useState(null)
   const [budgetInput, setBudgetInput] = useState('')
+
+  // ===== 活动数据重置 =====
+  const [resetPreview, setResetPreview] = useState(null)
+  const [resetConfirm, setResetConfirm] = useState('')
+  const [resetBusy, setResetBusy] = useState(false)
 
   // ===== 热场游戏 =====
   const [gameSessions, setGameSessions] = useState([])
@@ -150,12 +155,15 @@ export default function Admin() {
     if (key === 'games') loadGameRecords()
     if (key === 'announcements') loadAnnouncements()
     if (key === 'money') loadGameAdmin()
+    if (key === 'tools') loadResetPreview()
   }
 
   const showMsg = (msg) => {
     setMessage(msg)
     setTimeout(() => setMessage(''), 2500)
   }
+
+  const fmtCount = (value) => Number(value || 0).toLocaleString('zh-CN')
 
   // ===== 展示大屏遥控 =====
   const loadDisplayMode = async () => {
@@ -675,6 +683,45 @@ export default function Admin() {
       loadEmployees()
     } catch (e) {
       showMsg('❌ ' + e.message)
+    }
+  }
+
+  // ===== 活动数据重置 =====
+  const loadResetPreview = async () => {
+    if (!employee) return
+    try {
+      const data = await db.getActivityResetPreview(employee.id)
+      setResetPreview(data)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleResetActivity = async () => {
+    if (resetConfirm !== '重置活动') {
+      showMsg('❌ 请输入「重置活动」确认')
+      return
+    }
+    if (!window.confirm('确定清空所有试玩数据并重置全员积分？此操作不可恢复。')) return
+
+    setResetBusy(true)
+    try {
+      const result = await db.resetActivityData(employee.id, resetConfirm)
+      showMsg(
+        `✅ 已重置：拍品 ${fmtCount(result.auction_items)} 件、出价 ${fmtCount(result.auction_bids)} 条、积分流水 ${fmtCount(result.point_history)} 条`
+      )
+      setResetConfirm('')
+      await Promise.all([loadResetPreview(), refreshEmployee()])
+      setItems([])
+      setRecords([])
+      setGameRecords([])
+      setGameSessions([])
+      setGameCurrent(null)
+      loadDisplayMode()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    } finally {
+      setResetBusy(false)
     }
   }
 
@@ -1501,6 +1548,76 @@ export default function Admin() {
       {/* 工具 */}
       {tab === 'tools' && (
         <div className="card">
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 16,
+              borderRadius: 12,
+              border: '1px solid #FFCDD2',
+              background: '#FFF8F8'
+            }}
+          >
+            <h4 style={{ fontSize: 15, marginBottom: 8, color: '#C62828' }}>🧹 活动数据重置</h4>
+            <p style={{ fontSize: 12, color: '#777', lineHeight: 1.7, marginBottom: 10 }}>
+              试玩/彩排结束后使用，让正式活动从 0 分开始。会保留员工名单与角色、活动公告、积分预算上限。
+            </p>
+
+            {resetPreview ? (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                {[
+                  ['员工账号', `${fmtCount(resetPreview.employees)} 个（已签到 ${fmtCount(resetPreview.checked_in)} 人）`],
+                  ['员工持有积分', `${fmtCount(resetPreview.total_points)} 分`],
+                  ['积分流水', `${fmtCount(resetPreview.point_history)} 条`],
+                  ['闯关记录', `${fmtCount(resetPreview.game_record)} 条`],
+                  ['热场游戏', `${fmtCount(resetPreview.game_sessions)} 局 / 成绩 ${fmtCount(resetPreview.game_scores)} 条`],
+                  ['拍品', `${fmtCount(resetPreview.auction_items)} 件（试拍 ${fmtCount(resetPreview.trial_items)} 件）`],
+                  ['出价记录', `${fmtCount(resetPreview.auction_bids)} 条 / 流水 ${fmtCount(resetPreview.auction_bid_logs)} 条`],
+                  ['得标记录', `${fmtCount(resetPreview.auction_winners)} 条`]
+                ].map(([label, value]) => (
+                  <div key={label} style={{ background: '#fff', borderRadius: 8, padding: '8px 10px', border: '1px solid #F5DCDC' }}>
+                    <div style={{ fontSize: 11, color: '#999', marginBottom: 2 }}>{label}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{value}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>正在读取统计...</p>
+            )}
+
+            <div style={{ padding: 10, background: '#FFF3E0', borderRadius: 8, fontSize: 12, color: '#B26A00', lineHeight: 1.6, marginBottom: 10 }}>
+              ⚠️ 此操作不可恢复：员工积分归 0、签到状态清空、所有拍品和游戏记录删除，大屏回到待机。建议先在「积分记录」导出备份。
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 160, marginBottom: 0 }}
+                placeholder="输入「重置活动」确认"
+                value={resetConfirm}
+                onChange={(e) => setResetConfirm(e.target.value)}
+              />
+              <button
+                className="btn"
+                style={{
+                  width: 'auto',
+                  padding: '10px 14px',
+                  background: resetConfirm === '重置活动' ? '#E63946' : '#E8B4B8',
+                  color: '#fff'
+                }}
+                disabled={resetBusy || resetConfirm !== '重置活动'}
+                onClick={handleResetActivity}
+              >
+                {resetBusy ? '重置中...' : '确认清空并重置'}
+              </button>
+              <button
+                className="btn btn-secondary"
+                style={{ width: 'auto', padding: '10px 14px' }}
+                disabled={resetBusy}
+                onClick={loadResetPreview}
+              >刷新统计</button>
+            </div>
+          </div>
+
           <button className="btn btn-primary" onClick={handleRefreshRanking}>
             🔄 刷新排行榜排名
           </button>
