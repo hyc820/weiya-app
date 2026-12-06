@@ -830,6 +830,15 @@ function MiniStat({ label, value, large = false }) {
 }
 
 function BigStat({ label, value, highlight = false }) {
+  const text = String(value)
+  const valueFontSize = highlight
+    ? text.length >= 7
+      ? 'clamp(24px,2.6vw,48px)'
+      : text.length >= 6
+        ? 'clamp(28px,3vw,54px)'
+        : 'clamp(32px,3.4vw,62px)'
+    : 'clamp(28px,3.2vw,60px)'
+
   return (
     <div
       className="dp-stat"
@@ -844,7 +853,7 @@ function BigStat({ label, value, highlight = false }) {
       </div>
       <div
         style={{
-          fontSize: highlight ? 'clamp(32px,3.4vw,62px)' : 'clamp(28px,3.2vw,60px)',
+          fontSize: valueFontSize,
           fontWeight: 900,
           color: highlight ? '#FFD166' : '#fff',
           lineHeight: 1.05,
@@ -853,7 +862,7 @@ function BigStat({ label, value, highlight = false }) {
           whiteSpace: 'nowrap'
         }}
       >
-        {value}
+        {text}
       </div>
     </div>
   )
