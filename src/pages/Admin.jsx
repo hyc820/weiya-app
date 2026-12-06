@@ -984,25 +984,11 @@ export default function Admin() {
                 >🖥️ 设为大屏当前</button>
               )}
               {item.status === 'active' && (
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
-                    onClick={() => handleCountdown(item, 30)}
-                  >⏱ 30 秒后截标</button>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
-                    onClick={() => handleCountdown(item, 60)}
-                  >⏱ 1 分钟后截标</button>
-                  {item.auto_settle && (
-                    <button
-                      className="btn btn-outline"
-                      style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}
-                      onClick={() => handleCancelCountdown(item)}
-                    >取消自动截标</button>
-                  )}
-                </div>
+                <CountdownControls
+                  item={item}
+                  onStart={(seconds) => handleCountdown(item, seconds)}
+                  onCancel={() => handleCancelCountdown(item)}
+                />
               )}
               {item.status === 'active' && (
                 <button
@@ -1737,6 +1723,62 @@ function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
           {o.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+function CountdownControls({ item, onStart, onCancel }) {
+  const [minutes, setMinutes] = useState('1.5')
+
+  const seconds = Math.round(Number(minutes) * 60)
+  const valid = Number.isFinite(seconds) && seconds >= 5 && seconds <= 3600
+  const minPart = Math.floor(seconds / 60)
+  const secPart = seconds % 60
+  const hint = valid
+    ? [minPart > 0 ? `${minPart} 分` : '', secPart > 0 ? `${secPart} 秒` : ''].filter(Boolean).join(' ') || `${seconds} 秒`
+    : '请输入 5 秒～60 分钟之间的时长'
+
+  const smallBtn = { width: 'auto', padding: '6px 11px', fontSize: 13 }
+
+  return (
+    <div style={{ marginTop: 12, padding: '10px 12px', background: '#fafafa', borderRadius: 10, border: '1px solid #f0f0f0' }}>
+      <div style={{ fontSize: 12, color: '#999', marginBottom: 8 }}>⏱ 自动截标时长</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(30)}>30 秒</button>
+        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(60)}>1 分钟</button>
+        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(120)}>2 分钟</button>
+        <span style={{ width: 1, height: 20, background: '#e5e5e5' }} />
+        <span style={{ fontSize: 13, color: '#666' }}>自定义</span>
+        <input
+          type="number"
+          min="0.1"
+          max="60"
+          step="0.5"
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+          style={{
+            width: 64,
+            padding: '6px 8px',
+            fontSize: 13,
+            border: '1px solid #ddd',
+            borderRadius: 8,
+            textAlign: 'center'
+          }}
+        />
+        <span style={{ fontSize: 13, color: '#666' }}>分钟</span>
+        <button
+          className="btn"
+          disabled={!valid}
+          style={{ ...smallBtn, opacity: valid ? 1 : 0.5 }}
+          onClick={() => onStart(seconds)}
+        >开始倒计时</button>
+        {item.auto_settle && (
+          <button className="btn btn-outline" style={smallBtn} onClick={onCancel}>取消自动截标</button>
+        )}
+      </div>
+      <div style={{ fontSize: 11, color: valid ? '#999' : '#d33', marginTop: 6 }}>
+        {valid ? `= ${hint}` : hint}
+      </div>
     </div>
   )
 }
