@@ -23,7 +23,7 @@
 - 前端：React 18 + React Router + Vite
 - 后端：Supabase（PostgreSQL + RPC 函数）
 - 部署：GitHub Pages（当前主站，仓库 `main` 分支的 `docs/` 目录）
-- 备用站：Cloudflare Pages（同一仓库自动构建，作为入口故障时的第二地址）
+- 备用站：Cloudflare Workers 静态资源（同一仓库自动构建，作为入口故障时的第二地址）
 
 ## 快速开始
 
@@ -116,17 +116,19 @@ git add docs && git commit -m "build: 发布新版本" && git push
 - `.nojekyll` 防止 GitHub Pages 忽略下划线开头的文件
 - 推送后 1-2 分钟自动生效，无需额外操作
 
-### 备用站：Cloudflare Pages
+### 备用站：Cloudflare Workers（静态资源）
 
 用于主站入口临时打不开时切换，数据仍连接同一个 Supabase，积分与出价实时同步。
 
-1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
-2. 选择仓库 `hyc820/weiya-app`，分支 `main`
-3. 构建配置：Framework preset `Vite`、Build command `npm run build`、Output directory `dist`
-4. 环境变量填 `VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY`
-5. 部署完成后得到 `https://<项目名>.pages.dev`，之后每次 push 自动重新构建
+1. Cloudflare Dashboard → **Workers & Pages** → **Create**，使用 Workers 的 **Create an app** 流程连接 GitHub
+2. 选择仓库 `hyc820/weiya-app`、分支 `main`；Project name 填 `weiya-app`
+3. Build command 填 `npm run build`，Deploy command 保持 `npx wrangler deploy`（读取仓库内 `wrangler.toml`）
+4. 在项目 **Settings → Build → Build variables and secrets** 添加（类型选 `Variable` 明文）：
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. 部署完成后得到 `https://weiya-app.<账号子域>.workers.dev`，之后每次 push 自动重新构建
 
-仓库已包含 `public/_redirects`（`/* /index.html 200`），Cloudflare Pages 上子路由刷新可直接使用。
+`wrangler.toml` 已配置 `assets.not_found_handling = "single-page-application"`，`/display`、`/admin` 等子路由刷新会回退到 `index.html`。不要再添加 `_redirects`，会与 SPA 回退冲突并触发无限重定向。
 
 注意：切换域名后员工需要重新输入一次工号（无密码）；建议海报和大屏待机页同时展示主备两个入口二维码。
 
@@ -273,7 +275,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 
 - 线上地址：https://hyc820.github.io/weiya-app/
 - 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
-- 备用入口：Cloudflare Pages（`dist` 构建，待创建后补充地址）
+- 备用入口：Cloudflare Workers `weiya-app.<子域>.workers.dev`（部署完成后补充完整地址）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
 - 线上测试数据：华为耳机已结标并留有大屏停留结果；正式活动前用「活动数据重置」清空
