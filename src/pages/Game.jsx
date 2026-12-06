@@ -68,7 +68,7 @@ export default function Game() {
             </div>
             <div style={{ fontSize: 12, color: '#777', lineHeight: 1.6 }}>
               {allDone
-                ? '奖励已计入当前积分。'
+                ? '已计入当前积分。'
                 : `6 个游戏都完成 2 次后，额外获得 ${GAME_COMPLETION_BONUS} 分通关奖励。`}
             </div>
           </div>
