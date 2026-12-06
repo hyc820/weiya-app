@@ -126,7 +126,7 @@ git add docs && git commit -m "build: 发布新版本" && git push
 4. 在项目 **Settings → Build → Build variables and secrets** 添加（类型选 `Variable` 明文）：
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-5. 部署完成后得到 `https://weiya-app.<账号子域>.workers.dev`，之后每次 push 自动重新构建
+5. 部署完成后得到 `https://weiya-app.178732294.workers.dev`，之后每次 push 自动重新构建；若返回 404，在 **Domains** 里把 Production 的 workers.dev 开关打开
 
 `wrangler.toml` 已配置 `assets.not_found_handling = "single-page-application"`，`/display`、`/admin` 等子路由刷新会回退到 `index.html`。不要再添加 `_redirects`，会与 SPA 回退冲突并触发无限重定向。
 
@@ -275,7 +275,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 
 - 线上地址：https://hyc820.github.io/weiya-app/
 - 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
-- 备用入口：Cloudflare Workers `weiya-app.<子域>.workers.dev`（部署完成后补充完整地址）
+- 备用入口：https://weiya-app.178732294.workers.dev/ （Cloudflare Workers，已启用 workers.dev，连接同一个 Supabase）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
 - 线上测试数据：华为耳机已结标并留有大屏停留结果；正式活动前用「活动数据重置」清空
