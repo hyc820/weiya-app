@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 export default function Login() {
   const [employeeNo, setEmployeeNo] = useState('')
   const [error, setError] = useState('')
-  const { login } = useAuth()
+  const { login, employee, logout } = useAuth()
   const navigate = useNavigate()
 
   const doLogin = async (empNo) => {
@@ -36,6 +36,34 @@ export default function Login() {
         </div>
 
         <div className="card">
+          {employee && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: '10px 12px',
+                background: '#FFF8E1',
+                border: '1px solid #F3E1B5',
+                borderRadius: 8,
+                fontSize: 13,
+                color: '#8A5A00',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8
+              }}
+            >
+              <span style={{ minWidth: 0 }}>
+                当前已登录：{employee.name}（{employee.employee_no}）
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: 'auto', padding: '4px 10px', fontSize: 12 }}
+                onClick={logout}
+              >退出</button>
+            </div>
+          )}
+
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', marginBottom: 8, color: '#666', fontSize: 14 }}>请输入您的工号</label>
@@ -54,7 +82,9 @@ export default function Login() {
           </form>
 
           <p style={{ textAlign: 'center', color: '#999', fontSize: 12, marginTop: 16 }}>
-            工号由管理员提前导入，如有问题请联系管理员
+            {employee
+              ? '直接输入其他工号登录，会切换当前账号'
+              : '工号由管理员提前导入，如有问题请联系管理员'}
           </p>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../context/AuthContext'
 import { db } from '../lib/supabase'
@@ -25,7 +26,8 @@ const fmtCountdown = (seconds) => {
 }
 
 export default function Display() {
-  const { employee } = useAuth()
+  const { employee, logout } = useAuth()
+  const navigate = useNavigate()
 
   const [session, setSession] = useState(null)
   const [top, setTop] = useState([])
@@ -119,6 +121,12 @@ export default function Display() {
     } else {
       document.exitFullscreen?.()
     }
+  }
+
+  const switchAccount = () => {
+    if (!window.confirm('退出当前账号并返回登录页？')) return
+    logout()
+    navigate('/login')
   }
 
   useEffect(() => {
@@ -362,6 +370,7 @@ export default function Display() {
         <button className={`dp-cbtn ${mode === 'game' ? 'active' : ''}`} onClick={() => changeMode('game')}>游戏</button>
         <button className={`dp-cbtn ${mode === 'auction' ? 'active' : ''}`} onClick={() => changeMode('auction')}>拍卖</button>
         <button className="dp-cbtn ghost" onClick={toggleFullscreen}>全屏</button>
+        <button className="dp-cbtn ghost" onClick={switchAccount}>切换账号</button>
       </div>
 
       {modeError && (
