@@ -80,7 +80,8 @@ export default function Admin() {
   const [importPreview, setImportPreview] = useState({ rows: [], errors: [] })
   const [importing, setImporting] = useState(false)
   const [showItemForm, setShowItemForm] = useState(false)
-  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false })
+  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false, imageUrl: '' })
+  const [imageUploading, setImageUploading] = useState(false)
   const [message, setMessage] = useState('')
 
   // ===== 积分预算 =====
@@ -606,9 +607,50 @@ export default function Admin() {
       start: toLocalInput(new Date()),
       end: toLocalInput(new Date(Date.now() + 2 * 3600000)),
       isBlind: false,
-      isTrial: false
+      isTrial: false,
+      imageUrl: ''
     })
     setShowItemForm(true)
+  }
+
+  // 选择图片后立即上传，拿到公开地址再随商品一起提交
+  const handleItemImage = async (e) => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) return showMsg('请选择图片文件')
+    if (file.size > 5 * 1024 * 1024) return showMsg('图片不能超过 5MB')
+    setImageUploading(true)
+    try {
+      const url = await db.uploadAuctionImage(file)
+      setForm((f) => ({ ...f, imageUrl: url }))
+    } catch (err) {
+      showMsg('❌ 图片上传失败：' + err.message)
+    } finally {
+      setImageUploading(false)
+    }
+  }
+
+  // 已有拍品补图/换图
+  const handleReplaceImage = async (item) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.onchange = async () => {
+      const file = input.files && input.files[0]
+      if (!file) return
+      if (!file.type.startsWith('image/')) return showMsg('请选择图片文件')
+      if (file.size > 5 * 1024 * 1024) return showMsg('图片不能超过 5MB')
+      try {
+        const url = await db.uploadAuctionImage(file)
+        const msg = await db.updateAuctionItemImage(item.id, url, employee.id)
+        showMsg('✅ ' + msg)
+        loadItems()
+      } catch (err) {
+        showMsg('❌ ' + err.message)
+      }
+    }
+    input.click()
   }
 
   const handleCreateItem = async () => {
@@ -625,7 +667,7 @@ export default function Admin() {
     if (end <= start) return showMsg('结束时间必须晚于开始时间')
 
     try {
-      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial)
+      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial, form.imageUrl || null)
       showMsg('✅ 商品已创建')
       setShowItemForm(false)
       loadItems()
@@ -918,6 +960,57 @@ export default function Admin() {
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
 
+                <label style={{ fontSize: 13, color: '#666' }}>商品图片（选填）</label>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+                  {form.imageUrl ? (
+                    <img
+                      src={form.imageUrl}
+                      alt="拍品预览"
+                      style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 10, border: '1px solid #eee' }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: 84,
+                        height: 84,
+                        borderRadius: 10,
+                        border: '1px dashed #ccc',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 24,
+                        color: '#ccc'
+                      }}
+                    >🎁</div>
+                  )}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label
+                      className="btn btn-outline"
+                      style={{ width: 'auto', padding: '6px 14px', fontSize: 13, margin: 0, cursor: imageUploading ? 'wait' : 'pointer' }}
+                    >
+                      {imageUploading ? '上传中…' : form.imageUrl ? '更换图片' : '上传图片'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        disabled={imageUploading}
+                        onChange={handleItemImage}
+                      />
+                    </label>
+                    {form.imageUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        style={{ width: 'auto', padding: '4px 12px', fontSize: 12, margin: 0, color: '#999' }}
+                        onClick={() => setForm({ ...form, imageUrl: '' })}
+                      >移除图片</button>
+                    )}
+                  </div>
+                </div>
+                <p style={{ fontSize: 12, color: '#999', marginTop: -4, marginBottom: 10 }}>
+                  建议正方形或横图，JPG/PNG/WebP，不超过 5MB。未上传时大屏显示礼盒占位图。
+                </p>
+
                 <label style={{ fontSize: 13, color: '#666' }}>起标积分</label>
                 <input
                   className="input"
@@ -991,7 +1084,9 @@ export default function Admin() {
                 />
 
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-success" onClick={handleCreateItem}>确定创建</button>
+                  <button className="btn btn-success" disabled={imageUploading} onClick={handleCreateItem}>
+                    {imageUploading ? '图片上传中…' : '确定创建'}
+                  </button>
                   <button className="btn btn-outline" onClick={() => setShowItemForm(false)}>取消</button>
                 </div>
               </div>
@@ -1045,6 +1140,11 @@ export default function Admin() {
                   onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
                 >立即结标</button>
               )}
+              <button
+                className="btn btn-outline"
+                style={{ marginTop: 8 }}
+                onClick={() => handleReplaceImage(item)}
+              >🖼️ {item.image_url ? '更换图片' : '上传图片'}</button>
               <button
                 className="btn btn-outline"
                 style={{ marginTop: 8 }}

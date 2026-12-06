@@ -84,15 +84,39 @@ export const db = {
     if (error) throw error
   },
 
+  // 上传拍品图片到公开存储桶，返回可访问的图片地址
+  uploadAuctionImage: async (file) => {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const { error } = await supabase.storage
+      .from('auction-images')
+      .upload(path, file, { cacheControl: '31536000', contentType: file.type || undefined })
+    if (error) throw error
+    const { data } = supabase.storage.from('auction-images').getPublicUrl(path)
+    return data.publicUrl
+  },
+
   // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍）
-  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false) => {
+  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false, imageUrl = null) => {
     const { data, error } = await supabase.rpc('create_auction_item', {
       p_name: name,
       p_base: basePoints,
       p_start: startTime,
       p_end: endTime,
       p_is_blind: isBlind,
-      p_is_trial: isTrial
+      p_is_trial: isTrial,
+      p_image_url: imageUrl
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 已有拍品补图/换图（仅管理员）
+  updateAuctionItemImage: async (itemId, imageUrl, operatorId) => {
+    const { data, error } = await supabase.rpc('update_auction_item_image', {
+      p_item_id: itemId,
+      p_image_url: imageUrl,
+      p_operator_id: operatorId
     })
     if (error) throw error
     return data
