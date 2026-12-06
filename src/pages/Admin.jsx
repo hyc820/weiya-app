@@ -123,6 +123,7 @@ export default function Admin() {
   const TYPE_LABEL = {
     checkin: '报到',
     game: '游戏',
+    game_bonus: '游戏通关奖励',
     game_revoke: '撤销游戏加分',
     auction: '竞标',
     admin: '管理员调整',

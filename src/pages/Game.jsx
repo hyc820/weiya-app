@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-
-const GAMES = [
-  { name: '套圈圈', min: 10, max: 50 },
-  { name: '飞镖', min: 10, max: 50 },
-  { name: '九宫格投球', min: 10, max: 50 },
-  { name: '神射手', min: 10, max: 50 },
-  { name: '趣味闯关', min: 20, max: 100 },
-]
+import { GAMES, GAME_COMPLETION_BONUS } from '../lib/games'
 
 export default function Game() {
   const { employee } = useAuth()
@@ -49,7 +42,7 @@ export default function Game() {
               <div>
                 <div style={{ fontWeight: 500 }}>{game.name}</div>
                 <div style={{ fontSize: 12, color: '#999' }}>
-                  积分奖励：{game.min} ~ {game.max} 分 · 已参加 {played}/2
+                  积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')} · 已参加 {played}/2
                 </div>
               </div>
               <span
@@ -62,6 +55,25 @@ export default function Game() {
           )
         })}
       </div>
+
+      {(() => {
+        const completed = GAMES.filter((g) => (counts[g.name] || 0) >= 2).length
+        const allDone = completed === GAMES.length
+        return (
+          <div className="card" style={{ background: allDone ? '#E8F5E9' : '#FFF8E1' }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: allDone ? '#2A7F72' : '#8A5A00', marginBottom: 4 }}>
+              {allDone
+                ? `🎉 已通关全部 ${GAMES.length} 个游戏，额外获得 ${GAME_COMPLETION_BONUS} 分通关奖励`
+                : `🏁 已通关 ${completed}/${GAMES.length} 个游戏`}
+            </div>
+            <div style={{ fontSize: 12, color: '#777', lineHeight: 1.6 }}>
+              {allDone
+                ? '通关奖励已计入积分。'
+                : `6 个游戏都完成 2 次后，额外获得 ${GAME_COMPLETION_BONUS} 分通关奖励。`}
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="card" style={{ background: '#FFF8E1' }}>
         <p style={{ fontSize: 13, color: '#666' }}>

@@ -2,9 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
-
-const GAMES = ['套圈圈', '飞镖', '九宫格投球', '神射手', '趣味闯关']
-const POINTS = [10, 20, 30, 50, 100]
+import { GAMES } from '../lib/games'
 
 export default function GameMaster() {
   const { employee } = useAuth()
@@ -104,8 +102,12 @@ export default function GameMaster() {
       return
     }
     try {
-      await db.addGamePoint(target.id, selectedGame, points, employee.name)
-      setMessage(`✅ ${target.name} 获得 ${points} 积分！`)
+      const result = await db.addGamePoint(target.id, selectedGame, points, employee.name)
+      const bonus = Number(result?.bonus_points || 0)
+      setMessage(
+        `✅ ${target.name} 获得 ${points} 积分！` +
+        (bonus > 0 ? ` 🎉 6 个游戏全部完成，额外获得 ${bonus} 分通关奖励！` : '')
+      )
       const { data } = await supabase
         .from('employees')
         .select('*')
@@ -240,26 +242,26 @@ export default function GameMaster() {
             <h3 style={{ marginBottom: 12 }}>选择游戏</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {GAMES.map((g) => {
-                const used = attemptsOf(g)
+                const used = attemptsOf(g.name)
                 const done = used >= 2
                 return (
                   <button
-                    key={g}
+                    key={g.name}
                     className="btn"
                     disabled={done}
                     style={{
                       flex: '0 0 auto',
                       padding: '8px 16px',
-                      background: done ? '#e8e8e8' : selectedGame === g ? '#FF6B35' : '#f0f0f0',
-                      color: done ? '#aaa' : selectedGame === g ? 'white' : '#333',
+                      background: done ? '#e8e8e8' : selectedGame === g.name ? '#FF6B35' : '#f0f0f0',
+                      color: done ? '#aaa' : selectedGame === g.name ? 'white' : '#333',
                       fontSize: 14,
                       width: 'auto',
                       opacity: done ? 0.6 : 1,
                       cursor: done ? 'not-allowed' : 'pointer'
                     }}
-                    onClick={() => !done && setSelectedGame(g)}
+                    onClick={() => !done && setSelectedGame(g.name)}
                   >
-                    {g} {used}/2{used === 1 ? ' · 可再参加 1 次' : ''}
+                    {g.name} {used}/2{used === 1 ? ' · 可再参加 1 次' : ''}
                   </button>
                 )
               })}
@@ -298,22 +300,25 @@ export default function GameMaster() {
             </div>
           )}
 
-          {selectedGame && (
-            <div className="card">
-              <h3 style={{ marginBottom: 12 }}>选择加分</h3>
-              <div className="btn-grid">
-                {POINTS.map((p) => (
-                  <button
-                    key={p}
-                    className="btn btn-success"
-                    onClick={() => handleAddPoint(p)}
-                  >
-                    +{p} 分
-                  </button>
-                ))}
+          {selectedGame && (() => {
+            const game = GAMES.find((g) => g.name === selectedGame)
+            return (
+              <div className="card">
+                <h3 style={{ marginBottom: 12 }}>{selectedGame} · 选择加分</h3>
+                <div className="btn-grid">
+                  {game.options.map((o) => (
+                    <button
+                      key={o.points}
+                      className="btn btn-success"
+                      onClick={() => handleAddPoint(o.points)}
+                    >
+                      +{o.points} 分 · {o.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )
+          })()}
 
           <div style={{ margin: 12 }}>
             <button className="btn btn-outline" onClick={reset}>扫描下一位员工</button>
