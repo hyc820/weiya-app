@@ -3,3 +3,5 @@ compatibility_date = "2024-01-01"
 
 [assets]
 directory = "./dist"
+# 单页应用：刷新 /display、/admin 等子路由时回退到 index.html
+not_found_handling = "single-page-application"
