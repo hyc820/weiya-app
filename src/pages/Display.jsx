@@ -574,9 +574,11 @@ function AuctionScene({ auction, remaining }) {
             <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.55)', marginTop: 6 }}>
               {auction.winner.department} · {auction.winner.employee_no}
             </div>
-            <div style={{ fontSize: 'clamp(30px,3.6vw,64px)', fontWeight: 900, color: '#FF8F5E', marginTop: '2vh' }}>
-              {fmt(auction.winner.win_points)} 分
-            </div>
+            {Number(auction.stats?.tied_highest_count) > 1 && (
+              <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.62)', marginTop: '1.2vh' }}>
+                同价 {fmt(auction.winner.win_points)} 分 · {fmt(auction.stats.tied_highest_count)} 人并列 · 先出价者得标
+              </div>
+            )}
           </>
         ) : (
           <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.6)', marginTop: '4vh' }}>
@@ -585,7 +587,7 @@ function AuctionScene({ auction, remaining }) {
         )}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.4vw', marginTop: '4vh', width: 'min(1040px, 94vw)' }}>
-          <BigStat label="最高价" value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
+          <BigStat label={auction.winner ? '得标价' : '最高价'} value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
           <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
           <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
         </div>
