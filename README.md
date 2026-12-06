@@ -134,12 +134,18 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 ## 现场使用
 
-### 生成活动 QR 码
+### 主备入口与切换
 
-1. 拿到主站地址：`https://hyc820.github.io/weiya-app/`
-2. 打开 https://www.qr-code-generator.com/
-3. 粘贴网址 → 生成 QR 码 → 打印出来贴在活动现场
-4. 建议同时打印 Cloudflare Pages 备用地址，主站打不开时切换
+| 入口 | 地址 | 用途 |
+| --- | --- | --- |
+| 主入口 | https://hyc820.github.io/weiya-app/ | 日常使用 |
+| 备用入口 | https://weiya-app.178732294.workers.dev/ | 主入口打不开时切换 |
+
+- 仓库根目录已提供 `尾牙平台-主备双二维码.png`，可直接打印或投到大屏
+- 两个入口连接同一个 Supabase，积分、出价、得标、游戏数据完全同步；员工混用两个入口不会产生重复数据
+- 切换后员工需在新域名重新输入一次工号（无密码）；登录状态按域名隔离
+- 建议管理员固定在一个入口操作后台，大屏固定一个入口展示
+- 两站都会随 `main` 分支更新：主站由本地构建 `docs/` 推送生效，备用站由 Cloudflare 自动构建
 
 ### 生成员工个人工号 QR 码
 
@@ -273,9 +279,11 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 
 ### 当前状态（2026-12-06）
 
-- 线上地址：https://hyc820.github.io/weiya-app/
+- 线上地址（主入口）：https://hyc820.github.io/weiya-app/
 - 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
 - 备用入口：https://weiya-app.178732294.workers.dev/ （Cloudflare Workers，已启用 workers.dev，连接同一个 Supabase）
+- 备用站实测通过：登录页、管理员后台、DISPLAY01 大屏、`/display` 刷新均正常
+- 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
 - 线上测试数据：华为耳机已结标并留有大屏停留结果；正式活动前用「活动数据重置」清空
