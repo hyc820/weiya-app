@@ -677,9 +677,9 @@ function AuctionScene({ auction, remaining }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
-                  background: 'rgba(42,157,143,.18)',
-                  color: '#7CE0D3',
-                  border: '1px solid rgba(42,157,143,.55)',
+                  background: 'rgba(255,122,122,.16)',
+                  color: '#FF7A7A',
+                  border: '1px solid rgba(255,122,122,.55)',
                   borderRadius: 999,
                   padding: '6px 18px',
                   fontSize: 'clamp(16px,1.5vw,26px)',
@@ -687,7 +687,7 @@ function AuctionScene({ auction, remaining }) {
                   whiteSpace: 'nowrap'
                 }}
               >
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#7CE0D3', display: 'inline-block' }} />
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#FF7A7A', display: 'inline-block' }} />
                 拍卖进行中
               </span>
               {item.is_trial && (
