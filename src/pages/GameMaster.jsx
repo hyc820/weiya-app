@@ -268,6 +268,26 @@ export default function GameMaster() {
             </div>
           </div>
 
+          {selectedGame && (() => {
+            const game = GAMES.find((g) => g.name === selectedGame)
+            return (
+              <div className="card">
+                <h3 style={{ marginBottom: 12 }}>{selectedGame} · 选择加分</h3>
+                <div className="btn-grid">
+                  {game.options.map((o) => (
+                    <button
+                      key={o.points}
+                      className="btn btn-success"
+                      onClick={() => handleAddPoint(o.points)}
+                    >
+                      +{o.points} 分 · {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })()}
+
           {completedGames.length > 0 && (
             <div className="card">
               <h3 style={{ marginBottom: 12 }}>已加分项目</h3>
@@ -299,26 +319,6 @@ export default function GameMaster() {
               ))}
             </div>
           )}
-
-          {selectedGame && (() => {
-            const game = GAMES.find((g) => g.name === selectedGame)
-            return (
-              <div className="card">
-                <h3 style={{ marginBottom: 12 }}>{selectedGame} · 选择加分</h3>
-                <div className="btn-grid">
-                  {game.options.map((o) => (
-                    <button
-                      key={o.points}
-                      className="btn btn-success"
-                      onClick={() => handleAddPoint(o.points)}
-                    >
-                      +{o.points} 分 · {o.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )
-          })()}
 
           <div style={{ margin: 12 }}>
             <button className="btn btn-outline" onClick={reset}>扫描下一位员工</button>
