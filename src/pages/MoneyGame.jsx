@@ -901,7 +901,7 @@ export default function MoneyGame({ live = false }) {
                   lineHeight: 1.8
                 }}
               >
-                等待主持人开始…<br />
+                等待开始…<br />
                 开始后手机会自动进入倒计时，请保持此页面打开。
                 <div style={{ marginTop: 10, color: '#FFD166', fontWeight: 800 }}>
                   当前已有 {lobbyCount} 人进入等待
