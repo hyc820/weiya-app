@@ -584,7 +584,7 @@ function AuctionScene({ auction, remaining }) {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1vw', marginTop: '4vh', width: 'min(980px, 92vw)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.4vw', marginTop: '4vh', width: 'min(1040px, 94vw)' }}>
           <BigStat label="最高价" value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
           <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
           <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
@@ -750,36 +750,37 @@ function AuctionScene({ auction, remaining }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '0.8vw', marginTop: '2vh' }}>
-            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '1.4vw', marginTop: '2vh' }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
               <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 剩余时间
               </div>
               <div
                 style={{
-                  fontSize: 'clamp(38px,4.8vw,88px)',
+                  fontSize: 'clamp(32px,3.3vw,64px)',
                   fontWeight: 900,
                   color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
                   lineHeight: 1.05,
-                  fontVariantNumeric: 'tabular-nums'
+                  fontVariantNumeric: 'tabular-nums',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 {fmtCountdown(remaining)}
               </div>
             </div>
-            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
               <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 出价人数
               </div>
-              <div style={{ fontSize: 'clamp(38px,4.8vw,88px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 'clamp(32px,3.3vw,64px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                 {fmt(auction.stats?.bidder_count)}
               </div>
             </div>
-            <div className="dp-stat" style={{ minWidth: 0, padding: '1.8vh .9vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
+            <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
               <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 出价总次数
               </div>
-              <div style={{ fontSize: 'clamp(38px,4.8vw,88px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: 'clamp(32px,3.3vw,64px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                 {fmt(auction.stats?.bid_count)}
               </div>
             </div>
@@ -843,7 +844,7 @@ function BigStat({ label, value, highlight = false }) {
       </div>
       <div
         style={{
-          fontSize: highlight ? 'clamp(40px,5vw,92px)' : 'clamp(36px,4.4vw,82px)',
+          fontSize: highlight ? 'clamp(34px,3.8vw,68px)' : 'clamp(30px,3.4vw,62px)',
           fontWeight: 900,
           color: highlight ? '#FFD166' : '#fff',
           lineHeight: 1.05,
