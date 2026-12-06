@@ -42,7 +42,7 @@ export default function GameMaster() {
       .from('game_record')
       .select('*')
       .eq('employee_id', empId)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
     return data || []
   }
 
