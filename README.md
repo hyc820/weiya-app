@@ -22,7 +22,8 @@
 
 - 前端：React 18 + React Router + Vite
 - 后端：Supabase（PostgreSQL + RPC 函数）
-- 部署：Vercel（免费）
+- 部署：GitHub Pages（当前主站，仓库 `main` 分支的 `docs/` 目录）
+- 备用站：Cloudflare Pages（同一仓库自动构建，作为入口故障时的第二地址）
 
 ## 快速开始
 
@@ -30,7 +31,6 @@
 
 1. GitHub 账号：https://github.com/signup
 2. Supabase 账号：https://supabase.com（用 GitHub 登录）
-3. Vercel 账号：https://vercel.com（用 GitHub 登录）
 
 ### 2. 创建 Supabase 项目
 
@@ -47,6 +47,7 @@
 3. 打开本项目的 `supabase/schema.sql` 文件，**全部复制粘贴**到 SQL Editor
 4. 点击 **Run** 执行
 5. 看到「Success. No rows returned」就是成功了
+6. 若使用已有数据库，再按文件名顺序执行 `supabase/migration_*.sql` 补齐增量功能
 
 ### 4. 获取 API 密钥
 
@@ -88,35 +89,55 @@ npm run dev
 | EMP004 | 王五 | 员工 |
 | EMP005 | 赵六 | 员工 |
 
-## 部署到 Vercel（免费）
+## 部署到 GitHub Pages（当前使用）
 
-### 方法一：导入 GitHub 仓库（推荐）
+主站地址：https://hyc820.github.io/weiya-app/
 
-1. 把本项目上传到 GitHub（新建仓库，把文件传上去）
-2. 登录 Vercel → **Add New** → **Project**
-3. 选择你的 GitHub 仓库 → **Import**
-4. 在 **Environment Variables** 里添加：
-   - `VITE_SUPABASE_URL` = 你的 Supabase URL
-   - `VITE_SUPABASE_ANON_KEY` = 你的 anon key
-5. 点击 **Deploy**
-6. 等待 1-2 分钟，部署完成后会给你一个网址（形如 `https://xxx.vercel.app`）
+### 一次性配置
 
-### 方法二：用 Vercel CLI
+1. 仓库 **Settings → Pages**
+2. Source 选择 **Deploy from a branch**
+3. 分支选 `main`，目录选 `/docs`，保存
+4. 等待 1-2 分钟，访问上面的地址即可
+
+### 每次更新发布
 
 ```bash
-npm install -g vercel
-cd 尾牙Web应用
-vercel
-# 按提示操作，自动部署
+cd weiya-app
+GITHUB_PAGES=1 npx vite build --outDir docs --emptyOutDir
+cp docs/index.html docs/404.html && touch docs/.nojekyll
+git add docs && git commit -m "build: 发布新版本" && git push
 ```
+
+说明：
+
+- `GITHUB_PAGES=1` 会把资源路径设为 `/weiya-app/`，普通 `npm run build` 输出到 `dist/` 用于其他平台
+- `docs/404.html` 用于刷新/直达子路由（如 `/display`）时不出现 404
+- `.nojekyll` 防止 GitHub Pages 忽略下划线开头的文件
+- 推送后 1-2 分钟自动生效，无需额外操作
+
+### 备用站：Cloudflare Pages
+
+用于主站入口临时打不开时切换，数据仍连接同一个 Supabase，积分与出价实时同步。
+
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
+2. 选择仓库 `hyc820/weiya-app`，分支 `main`
+3. 构建配置：Framework preset `Vite`、Build command `npm run build`、Output directory `dist`
+4. 环境变量填 `VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY`
+5. 部署完成后得到 `https://<项目名>.pages.dev`，之后每次 push 自动重新构建
+
+仓库已包含 `public/_redirects`（`/* /index.html 200`），Cloudflare Pages 上子路由刷新可直接使用。
+
+注意：切换域名后员工需要重新输入一次工号（无密码）；建议海报和大屏待机页同时展示主备两个入口二维码。
 
 ## 现场使用
 
 ### 生成活动 QR 码
 
-1. 拿到 Vercel 部署的网址
+1. 拿到主站地址：`https://hyc820.github.io/weiya-app/`
 2. 打开 https://www.qr-code-generator.com/
 3. 粘贴网址 → 生成 QR 码 → 打印出来贴在活动现场
+4. 建议同时打印 Cloudflare Pages 备用地址，主站打不开时切换
 
 ### 生成员工个人工号 QR 码
 
@@ -162,13 +183,16 @@ vercel
 ├── src/
 │   ├── lib/supabase.js        # Supabase 客户端 + 数据库函数封装
 │   ├── context/AuthContext.jsx # 登录认证上下文
-│   ├── pages/                 # 12 个页面
+│   ├── pages/                 # 页面
 │   │   ├── Login.jsx          # 登录
 │   │   ├── Home.jsx           # 首页
 │   │   ├── MyPoints.jsx       # 我的积分
-│   │   ├── Ranking.jsx        # 排行榜
+│   │   ├── MyQR.jsx           # 我的工号二维码
 │   │   ├── Game.jsx           # 闯关游戏
 │   │   ├── GameMaster.jsx     # 关主加分
+│   │   ├── MoneyGame.jsx      # 数钱大作战（手机端）
+│   │   ├── Stage.jsx          # 数钱大作战大屏
+│   │   ├── Display.jsx        # 现场展示大屏（/display）
 │   │   ├── Auction.jsx        # 竞标中心
 │   │   ├── Bid.jsx            # 出价页
 │   │   ├── MyBids.jsx         # 我的出价
@@ -178,7 +202,11 @@ vercel
 │   ├── App.jsx                # 路由配置
 │   ├── main.jsx               # 入口
 │   └── index.css              # 样式
-├── supabase/schema.sql        # 数据库建表脚本（含事务函数）
+├── docs/                      # GitHub Pages 构建产物（main 分支 /docs 发布）
+├── supabase/
+│   ├── schema.sql             # 数据库建表脚本（含事务函数）
+│   └── migration_*.sql        # 按日期命名的增量迁移脚本
+├── public/_redirects          # Cloudflare Pages / Netlify 的 SPA 回退
 ├── package.json
 ├── vite.config.js
 └── .env.example
@@ -193,10 +221,10 @@ A: 当前版本是手动输入工号。如需扫码，可在 `Login.jsx` 中接�
 A: 不会。所有积分操作用数据库事务保证原子性，Supabase 是托管的 PostgreSQL，支持上千并发。
 
 **Q: 竞标结标是自动的吗？**
-A: 当前版本需要管理员在后台点「立即结标」。如需自动，可加一个定时任务（Vercel Cron 或 Supabase 定时函数）调用 `settle_auction`。
+A: 支持。商品管理里可设置 30 秒 / 1 分钟 / 2 分钟或自定义分钟的倒计时，到点自动结标；大屏和后台也会轮询兜底。也可以手动点「立即结标」。
 
 **Q: 怎么加商品？**
-A: 管理员登录 → 后台 → 商品管理 → 新增商品。或直接在 Supabase Table Editor 的 `auction_items` 表里加。
+A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上传拍品图片。已有拍品也可在列表里「上传/更换图片」。
 
 ## 数钱大作战（正式版）
 
@@ -244,6 +272,8 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品。或直接在 S
 ### 当前状态（2026-12-06）
 
 - 线上地址：https://hyc820.github.io/weiya-app/
+- 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
+- 备用入口：Cloudflare Pages（`dist` 构建，待创建后补充地址）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
 - 线上测试数据：华为耳机已结标并留有大屏停留结果；正式活动前用「活动数据重置」清空
