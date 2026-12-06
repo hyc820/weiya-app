@@ -616,6 +616,9 @@ export default function MoneyGame({ live = false }) {
   }
 
   const multiplier = combo >= 30 ? 2 : combo >= 15 ? 1.5 : 1
+  const resultSettled = Boolean(
+    myResult && (session?.status === 'settled' || Number(myResult.reward_points) > 0)
+  )
 
   return (
     <div className="mg-root">
@@ -707,9 +710,12 @@ export default function MoneyGame({ live = false }) {
         <>
           <div style={{ padding: '18px 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontSize: 12, opacity: 0.7, letterSpacing: 2 }}>本局金额</div>
+              <div style={{ fontSize: 12, opacity: 0.7, letterSpacing: 2 }}>本局数钱金额</div>
               <div style={{ fontSize: 40, fontWeight: 900, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: '#FFD166' }}>
                 ¥{formatMoney(score)}
+              </div>
+              <div style={{ fontSize: 10, opacity: 0.45, marginTop: 2 }}>
+                仅用于排名，不兑换积分
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -903,6 +909,9 @@ export default function MoneyGame({ live = false }) {
               >
                 等待开始…<br />
                 开始后手机会自动进入倒计时，请保持此页面打开。
+                <div style={{ marginTop: 8, color: 'rgba(255,255,255,.65)', fontSize: 13 }}>
+                  数钱金额只用于排名，积分奖励按名次发放，金额不兑换积分。
+                </div>
                 <div style={{ marginTop: 10, color: '#FFD166', fontWeight: 800 }}>
                   当前已有 {lobbyCount} 人进入等待
                 </div>
@@ -1008,9 +1017,32 @@ export default function MoneyGame({ live = false }) {
 
           {myResult || score > 0 ? (
             <>
-              <div style={{ fontSize: 64, fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
-                ¥{formatMoney(myResult ? myResult.score : score)}
-              </div>
+              {myResult && resultSettled ? (
+                <>
+                  <div style={{ fontSize: 13, color: '#FFD166', letterSpacing: 4, marginBottom: 10 }}>
+                    本局获得积分
+                  </div>
+                  <div style={{ fontSize: 64, fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                    {Number(myResult.reward_points) > 0 ? `+${myResult.reward_points}` : '0'}
+                    <span style={{ fontSize: 26, marginLeft: 8 }}>积分</span>
+                  </div>
+                  <div style={{ marginTop: 10, color: 'rgba(255,255,255,.68)', fontSize: 16 }}>
+                    数钱金额 ¥{formatMoney(myResult.score)} · 第 {myResult.rank_no} 名 / 共 {Number(myResult.total_players)} 人
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,.55)', letterSpacing: 2, marginBottom: 6 }}>
+                    本局数钱金额
+                  </div>
+                  <div style={{ fontSize: 64, fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                    ¥{formatMoney(myResult ? myResult.score : score)}
+                  </div>
+                  <div style={{ marginTop: 6, color: 'rgba(255,255,255,.5)', fontSize: 13 }}>
+                    仅用于排名，不兑换积分
+                  </div>
+                </>
+              )}
               <div style={{ marginTop: 8, color: 'rgba(255,255,255,.7)', fontSize: 15 }}>
                 最高连击 x{myResult ? myResult.max_combo : maxCombo}
               </div>
@@ -1029,19 +1061,28 @@ export default function MoneyGame({ live = false }) {
                 border: '1px solid rgba(255,209,102,.35)'
               }}
             >
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#FFD166' }}>
-                第 {myResult.rank_no} 名
-                <span style={{ fontSize: 14, fontWeight: 500, color: 'rgba(255,255,255,.65)', marginLeft: 8 }}>
-                  共 {Number(myResult.total_players)} 人
-                </span>
-              </div>
-              <div style={{ marginTop: 6, fontSize: 14, color: 'rgba(255,255,255,.8)' }}>
-                {myResult.reward_points > 0
-                  ? `🎉 获得 +${myResult.reward_points} 积分`
-                  : Number(sessionRef.current?.status === 'settled' || session?.status === 'settled')
-                    ? '本局未获得积分奖励'
-                    : '等待主持人结算发奖…'}
-              </div>
+              {resultSettled ? (
+                <div style={{ fontSize: 16, color: 'rgba(255,255,255,.85)', lineHeight: 1.7 }}>
+                  {Number(myResult.reward_points) > 0
+                    ? `🎉 积分奖励已发放：+${myResult.reward_points} 分`
+                    : '本局未获得积分奖励'}
+                  <div style={{ marginTop: 4, fontSize: 13, color: 'rgba(255,255,255,.5)' }}>
+                    数钱金额仅用于排名，不兑换积分
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: '#FFD166' }}>
+                    第 {myResult.rank_no} 名
+                    <span style={{ fontSize: 14, fontWeight: 500, color: 'rgba(255,255,255,.65)', marginLeft: 8 }}>
+                      共 {Number(myResult.total_players)} 人
+                    </span>
+                  </div>
+                  <div style={{ marginTop: 6, fontSize: 14, color: 'rgba(255,255,255,.8)' }}>
+                    等待主持人结算发奖…
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div style={{ marginTop: 18, fontSize: 15, color: 'rgba(255,255,255,.7)', lineHeight: 1.8 }}>

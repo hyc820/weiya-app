@@ -431,7 +431,8 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
             人已打开手机等待开局
           </div>
           <div style={{ marginTop: '2.4vh', fontSize: 'clamp(12px,1.05vw,17px)', color: 'rgba(255,255,255,.45)', lineHeight: 1.8 }}>
-            本局 {session.duration_seconds} 秒 · 结束后按名次发放积分
+            本局 {session.duration_seconds} 秒 · 数钱金额仅用于排名<br />
+            结束后按名次发放积分，金额不兑换积分
           </div>
         </div>
 
@@ -519,6 +520,9 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
           本局已结算 · 奖励已发放到员工积分
         </div>
       )}
+      <div style={{ marginTop: '.5vh', textAlign: 'center', color: 'rgba(255,255,255,.35)', fontSize: 'clamp(10px,.9vw,14px)' }}>
+        数钱金额仅用于排名，不兑换积分 · 积分奖励按名次发放
+      </div>
     </div>
   )
 }
