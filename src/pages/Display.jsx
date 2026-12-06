@@ -844,11 +844,12 @@ function BigStat({ label, value, highlight = false }) {
       </div>
       <div
         style={{
-          fontSize: highlight ? 'clamp(34px,3.8vw,68px)' : 'clamp(30px,3.4vw,62px)',
+          fontSize: highlight ? 'clamp(32px,3.4vw,62px)' : 'clamp(28px,3.2vw,60px)',
           fontWeight: 900,
           color: highlight ? '#FFD166' : '#fff',
           lineHeight: 1.05,
           fontVariantNumeric: 'tabular-nums',
+          letterSpacing: '-0.02em',
           whiteSpace: 'nowrap'
         }}
       >
