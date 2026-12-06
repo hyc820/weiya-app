@@ -667,34 +667,37 @@ function AuctionScene({ auction, remaining }) {
 
         {/* 拍品信息 */}
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                background: 'rgba(42,157,143,.18)',
-                color: '#7CE0D3',
-                border: '1px solid rgba(42,157,143,.55)',
-                borderRadius: 999,
-                padding: '6px 18px',
-                fontSize: 'clamp(16px,1.5vw,26px)',
-                fontWeight: 900
-              }}
-            >
-              <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#7CE0D3', display: 'inline-block' }} />
-              拍卖进行中
-            </span>
-            {item.is_trial && (
-              <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '5px 16px', fontSize: 'clamp(14px,1.2vw,22px)', fontWeight: 900 }}>
-                🧪 试拍
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.2vw', flexWrap: 'wrap', marginBottom: '1.4vh' }}>
+            <div style={{ fontSize: 'clamp(42px,5.4vw,104px)', fontWeight: 900, lineHeight: 1.05, wordBreak: 'break-word', minWidth: 0 }}>
+              {item.item_name}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  background: 'rgba(42,157,143,.18)',
+                  color: '#7CE0D3',
+                  border: '1px solid rgba(42,157,143,.55)',
+                  borderRadius: 999,
+                  padding: '6px 18px',
+                  fontSize: 'clamp(16px,1.5vw,26px)',
+                  fontWeight: 900,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#7CE0D3', display: 'inline-block' }} />
+                拍卖进行中
               </span>
-            )}
+              {item.is_trial && (
+                <span style={{ background: 'rgba(42,157,143,.2)', color: '#7CE0D3', border: '1px solid rgba(42,157,143,.55)', borderRadius: 999, padding: '5px 16px', fontSize: 'clamp(14px,1.2vw,22px)', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                  🧪 试拍
+                </span>
+              )}
+            </div>
           </div>
 
-          <div style={{ fontSize: 'clamp(42px,5.4vw,104px)', fontWeight: 900, lineHeight: 1.05, wordBreak: 'break-word', marginTop: 18, marginBottom: 14 }}>
-            {item.item_name}
-          </div>
           <div style={{ fontSize: 'clamp(17px,1.35vw,26px)', color: 'rgba(255,255,255,.5)' }}>
             起标 {fmt(item.base_points)} 分
             {item.description ? ` · ${item.description}` : ''}
