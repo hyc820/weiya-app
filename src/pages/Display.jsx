@@ -452,9 +452,10 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
 
   return (
     <div className="dp-card" style={{ flex: 1 }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 'clamp(13px,1.1vw,18px)', color: 'rgba(255,255,255,.55)', letterSpacing: 2 }}>
+            {session.title ? `${session.title} · ` : ''}
             {session.status === 'settled' ? '最终排名' : '距离结束'}
           </div>
           <div
@@ -470,10 +471,9 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '.8vw', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <MiniStat label="参与人数" value={fmt(stats.participant_count)} />
-          <MiniStat label="累计金额" value={`¥${fmt(stats.total_score)}`} />
-          <MiniStat label="最高连击" value={`x${fmt(stats.max_combo)}`} />
+        <div style={{ display: 'flex', gap: '1vw', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <MiniStat large label="参与人数" value={fmt(stats.participant_count)} />
+          <MiniStat large label="最高连击" value={`x${fmt(stats.max_combo)}`} />
         </div>
       </div>
 
@@ -790,11 +790,34 @@ function AuctionScene({ auction, remaining }) {
   )
 }
 
-function MiniStat({ label, value }) {
+function MiniStat({ label, value, large = false }) {
   return (
-    <div className="dp-stat" style={{ minWidth: 90 }}>
-      <div style={{ fontSize: 'clamp(9px,.8vw,13px)', opacity: 0.5, marginBottom: 2 }}>{label}</div>
-      <div style={{ fontSize: 'clamp(15px,1.4vw,24px)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+    <div
+      className="dp-stat"
+      style={{
+        minWidth: large ? 'clamp(140px,12vw,230px)' : 90,
+        padding: large ? '1.2vh 1vw' : undefined
+      }}
+    >
+      <div
+        style={{
+          fontSize: large ? 'clamp(14px,1.2vw,22px)' : 'clamp(9px,.8vw,13px)',
+          opacity: large ? 0.68 : 0.5,
+          marginBottom: large ? 6 : 2
+        }}
+      >
+        {label}
+      </div>
+      <div
+        style={{
+          fontSize: large ? 'clamp(34px,3.6vw,70px)' : 'clamp(15px,1.4vw,24px)',
+          fontWeight: large ? 900 : 800,
+          lineHeight: 1,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis'
+        }}
+      >
         {value}
       </div>
     </div>
