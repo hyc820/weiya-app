@@ -22,8 +22,8 @@
 
 - 前端：React 18 + React Router + Vite
 - 后端：Supabase（PostgreSQL + RPC 函数）
-- 部署：GitHub Pages（当前主站，仓库 `main` 分支的 `docs/` 目录）
-- 备用站：腾讯云 CloudBase 静态托管（上传预构建产物，国内网络可正常访问）
+- 部署：腾讯云 CloudBase 静态托管（主站，国内直连，实测首页首字节 0.2~0.4 秒）
+- 备用站：GitHub Pages（仓库 `main` 分支的 `docs/` 目录，国内访问不稳定，实测偶发超时或主包下载不完整）
 
 ## 快速开始
 
@@ -89,9 +89,11 @@ npm run dev
 | EMP004 | 王五 | 员工 |
 | EMP005 | 赵六 | 员工 |
 
-## 部署到 GitHub Pages（当前使用）
+## 部署到 GitHub Pages（备用入口）
 
-主站地址：https://hyc820.github.io/weiya-app/
+> 备用入口。主入口为腾讯云 CloudBase（见下一节）。
+
+备用站地址：https://hyc820.github.io/weiya-app/
 
 ### 一次性配置
 
@@ -116,9 +118,9 @@ git add docs && git commit -m "build: 发布新版本" && git push
 - `.nojekyll` 防止 GitHub Pages 忽略下划线开头的文件
 - 推送后 1-2 分钟自动生效，无需额外操作
 
-### 备用站：腾讯云 CloudBase 静态托管（国内可访问）
+### 主站：腾讯云 CloudBase 静态托管（国内直连）
 
-主站入口临时打不开时切换（GitHub Pages 在国内偶发访问不畅），数据仍连接同一个 Supabase，积分与出价实时同步。
+主入口（国内直连），数据连接同一个 Supabase，积分与出价实时同步。仅在 CloudBase 打不开时才切换到 GitHub Pages 备用入口。
 
 1. 本地构建：`npm run build`，把 `dist/` 整个目录打包成 zip
 2. 腾讯云 CloudBase 控制台 → **静态网站托管** → 上传预构建产物（zip）
@@ -136,14 +138,20 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 | 入口 | 地址 | 用途 |
 | --- | --- | --- |
-| 主入口 | https://hyc820.github.io/weiya-app/ | 日常使用 |
-| 备用入口 | https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/ | 主入口打不开时切换（腾讯云 CloudBase） |
+| 主入口 | https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/ | 日常使用（腾讯云 CloudBase，国内直连） |
+| 备用入口 | https://hyc820.github.io/weiya-app/ | 主入口打不开时切换（GitHub Pages） |
 
 - 仓库根目录已提供 `尾牙平台-主备双二维码.png`，可直接打印或投到大屏
 - 两个入口连接同一个 Supabase，积分、出价、得标、游戏数据完全同步；员工混用两个入口不会产生重复数据
 - 切换后员工需在新域名重新输入一次工号（无密码）；登录状态按域名隔离
 - 建议管理员固定在一个入口操作后台，大屏固定一个入口展示
-- 主站随 `main` 分支的 `docs/` 推送更新；备用站需重新构建 `dist/` 后上传 CloudBase
+- 主站（CloudBase）需重新构建 `dist/` 后手动上传；备用站（GitHub Pages）随 `main` 分支的 `docs/` 推送更新
+
+### 现场播报话术（可直接念）
+
+> 请大家扫描屏幕上的二维码进入「2027 尾牙积分竞技平台」，输入工号后自动获得 100 积分。
+> 如果扫码后一直打不开或白屏，请扫右侧的备用二维码，第二个入口数据完全同步，切换后重新输入一次工号即可。
+> 玩游戏找关主扫工号加分，积分用来竞标奖品，祝大家好运。
 
 ### 生成员工个人工号 QR 码
 
@@ -276,16 +284,17 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 
 ### 当前状态（2026-12-07）
 
-- 线上地址（主入口）：https://hyc820.github.io/weiya-app/
-- 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
-- 备用入口：https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/ （腾讯云 CloudBase 静态托管，连接同一个 Supabase）
-- 备用站实测通过（2026-12-07）：根路径与 `/login`、`/display`、`/admin` 等子路由均返回 200，静态资源正常，`DISPLAY01` 登录后大屏实时数据正常
+- 线上地址（主入口）：https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/
+- 部署方式：腾讯云 CloudBase 静态托管，手动上传预构建产物（安装/构建命令留空，目录 `/`）
+- 备用入口：https://hyc820.github.io/weiya-app/ （GitHub Pages，仓库 `main` 分支 `/docs`，连接同一个 Supabase）
+- 实测（2026-12-07，上海网络，各 6 次）：CloudBase 首页首字节 200~429 ms、主包 557 KB 稳定 203~357 ms；GitHub Pages 首字节 399 ms~9.7 s、主包 6 次中 1 次失败且多次下载不完整，故主备互换
+- CloudBase 实测：根路径与 `/login`、`/display`、`/admin` 等子路由均返回 200；`DISPLAY01` 登录后大屏实时数据正常
+- 两个入口构建产物同源同版本，切换仅需重新输入工号
 - 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
-- 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录）
+- 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录，CloudBase 为左主入口）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
-- 线上测试数据：华为耳机已结标并留有大屏停留结果；正式活动前用「活动数据重置」清空
-- 拍品图片上传已实测通过（上传、预览、公开访问）；存储桶内留有 2 个验证用测试文件，可在 Storage → auction-images 删除
+- 数据库已按彩排结束重置：全员 0 分、未签到，无拍品与流水；保留 6 个账号、2 条公告、预算上限 50,000
 
 ## 版本与回滚
 
