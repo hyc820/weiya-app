@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA 路由回退：/display、/admin 等子路由刷新不 404
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
