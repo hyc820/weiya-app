@@ -122,11 +122,14 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 主入口（国内直连），数据连接同一个 Supabase，积分与出价实时同步。仅在 CloudBase 打不开时才切换到 GitHub Pages 备用入口。
 
-1. 本地构建：`npm run build`，把 `dist/` 整个目录打包成 zip
-2. 腾讯云 CloudBase 控制台 → **静态网站托管** → 上传预构建产物（zip）
-3. 关键设置：**安装命令、构建命令都留空**；构建产物目录、部署路径均填 `/`
-4. Supabase 变量在本地构建时已注入，云端无需再配置环境变量
-5. 部署完成后得到 `https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/`
+1. 本地构建：`npm run build`，产物在 `dist/`
+2. 上传方式（任选其一）
+   - **CLI（推荐，已授权可用）**：`npx -y -p @cloudbase/cli tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4`，只上传文件、无构建步骤，覆盖根目录
+   - 控制台「文件管理」：把 `dist` 里的 `index.html` 和 `assets/` 上传到根目录 `/`（同名覆盖；传 zip 不会被解压）
+   - 控制台「本地项目部署」：上传 `dist` 的 zip，**安装命令、构建命令都留空**，目标目录填 `./`；项目名称需全小写且不能重名（如 `weiya-app-v1207`），传完确认应用路径为 `/`
+3. Supabase 变量在本地构建时已注入，云端无需再配置环境变量
+4. 部署完成后访问 `https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/`
+5. CLI 凭证存在本机 `~/.config/.cloudbase`；若失效，运行 `npx -y -p @cloudbase/cli tcb login` 扫码重新授权
 
 实测（2026-12-07）：根路径与 `/login`、`/display`、`/admin` 等子路由均正常返回，`DISPLAY01` 登录后大屏实时数据正常，说明子路由回退与数据库连接均已生效。若子路由返回 404，先检查是否误填了构建命令导致产物未完整上传到根目录。
 
@@ -282,19 +285,34 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - **拍品图片**：新增商品时可上传图片（JPG/PNG/WebP/GIF，≤5MB，带预览和移除）；商品管理列表里每件拍品可「上传/更换图片」；手机端竞拍中心与大屏展示图片，未上传时显示礼盒占位图；盲盒结标前仍隐藏图片与描述。
 - **存储桶**：`auction-images`（公开读，匿名可上传，仅限图片、5MB 上限）。
 
-### 当前状态（2026-12-07）
+## 2026-12-07 功能升级（正式测试前收尾）
+
+数据库脚本（在 Supabase SQL Editor 各执行一次，均已执行）：
+
+- `supabase/migration_20261207_checkin_200.sql`：报到积分 100 → 200
+- `supabase/migration_20261207_reset_activity_fix.sql`：修复活动数据重置失败（safeupdate 要求 DELETE/UPDATE 带 WHERE），并补回 `game_bonus_awarded` 标记
+- `supabase/migration_20261207_money_zero_taps.sql`：数钱大作战 0 次点击不参与排名、不发奖
+- `supabase/migration_20261207_bid_step.sql`：拍卖出价台阶（管理员后台可配置）
+
+- **报到积分 200**：首次登录自动 +200 并写流水；展示账号 `DISPLAY01` 仍不领分；已签到的人不会补分
+- **出价台阶**：后台「🎁 商品管理」顶部设置，默认 **10 分**；填 `0` 恢复自由加价（+1 起）。首次出价不低于起标且为台阶整数倍；上调须高于自己上次出价；不强制超过别人的最高价（保持半盲拍），同价仍先出价者得标
+- **数钱 0 点击**：提交 0 次点击直接被拒（提示「本局未点击钞票，不计入排名」）；榜单、参与人数、统计与结算统一只算 `taps > 0`
+- **活动重置修复**：可正常执行，清空积分/流水/闯关/热场/拍品与出价，保留员工名单、公告、预算上限与出价台阶
+- **行动清单**：彩排覆盖 6 个账号的角色与全部功能；已修复问题并回归验证（见下）
+
+## 当前状态（2026-12-08）
 
 - 线上地址（主入口）：https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/
-- 部署方式：腾讯云 CloudBase 静态托管，手动上传预构建产物（安装/构建命令留空，目录 `/`）
+- 部署方式：腾讯云 CloudBase 静态托管；已接入 CLI，`tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4` 一条命令覆盖根目录（也可在控制台手动上传）
 - 备用入口：https://hyc820.github.io/weiya-app/ （GitHub Pages，仓库 `main` 分支 `/docs`，连接同一个 Supabase）
 - 实测（2026-12-07，上海网络，各 6 次）：CloudBase 首页首字节 200~429 ms、主包 557 KB 稳定 203~357 ms；GitHub Pages 首字节 399 ms~9.7 s、主包 6 次中 1 次失败且多次下载不完整，故主备互换
-- CloudBase 实测：根路径与 `/login`、`/display`、`/admin` 等子路由均返回 200；`DISPLAY01` 登录后大屏实时数据正常
-- 两个入口构建产物同源同版本，切换仅需重新输入工号
+- 两个入口构建产物同源同版本（CloudBase `index-BOGCbe5Q.js` / GitHub `index-cn7e-G9r.js`），切换仅需重新输入工号
 - 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
 - 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录，CloudBase 为左主入口）
-- 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
-- 管理员：`EMP001` 可进入后台；其余角色为关主/员工
-- 数据库已按彩排结束重置：全员 0 分、未签到，无拍品与流水；保留 6 个账号、2 条公告、预算上限 50,000
+- 当前规则：报到 +200；出价台阶 10（后台可改 0 或 50）；预算上限 50,000
+- 大屏：`DISPLAY01` 登录后进入 `/display`，快捷键 `0/1/2` 切换待机/游戏/拍卖
+- 管理员：`EMP001`；数据库已重置为干净状态：全员 0 分、未签到，无拍品与流水，保留 6 个账号、2 条公告
+- 正式测试前无需再改数据库；若要调台阶，后台直接改并保存即可，无需重新发布前端
 
 ## 版本与回滚
 
@@ -305,7 +323,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 | `v1.1-demo-20261128`（tag） | 数钱大作战正式版（715384b） |
 | `v1.2-features-20261205`（tag） | 积分预算、试拍、展示账号、闯关 2 次、等待人数、列表倒序、移除员工排行榜 |
 | `v1.3-display-20261205`（tag） | 展示大屏改为单画面（待机/游戏/拍卖），后台遥控 + 结标停留 |
-| 当前 main | 功能升级版（含 12-06 拍品图片、同价并列、活动重置） |
+| 当前 main（`4a91cbf` 起） | 包含 12-06 拍品图片/同价并列/活动重置、12-07 报到 200、出价台阶、数钱 0 点击规则、重置修复 |
 
 回滚方式（不 force push）：
 
@@ -315,12 +333,14 @@ git revert <整合提交的 commit id>
 GITHUB_PAGES=1 npx vite build --outDir docs --emptyOutDir
 cp docs/index.html docs/404.html && touch docs/.nojekyll
 git add docs && git commit -m "build: 回滚到无游戏版本" && git push
+npm run build && npx -y -p @cloudbase/cli tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4
 
 # 方式二：基于备份分支重新构建
 git checkout backup/pre-game
 GITHUB_PAGES=1 npx vite build --outDir docs --emptyOutDir
 cp docs/index.html docs/404.html && touch docs/.nojekyll
 git add docs && git commit -m "build: 无游戏版本" && git push origin HEAD:main
+npm run build && npx -y -p @cloudbase/cli tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4
 ```
 
-说明：回滚只影响前端；已发放的游戏积分不会自动回收，如需清理请在数据库手动处理 `point_history` 与 `employees.current_points`。
+说明：回滚只影响前端；已发放的游戏积分不会自动回收，如需清理请用后台「活动数据重置」。
