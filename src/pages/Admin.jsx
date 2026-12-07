@@ -126,7 +126,7 @@ export default function Admin() {
   }
 
   const TYPE_LABEL = {
-    checkin: '报到',
+    checkin: '签到奖励',
     game: '游戏',
     game_bonus: '游戏通关奖励',
     game_revoke: '撤销游戏加分',
@@ -1273,7 +1273,7 @@ export default function Admin() {
 
               <div className="card" style={{ background: '#FFF8E1' }}>
                 <div style={{ fontSize: 12, color: '#A66300', lineHeight: 1.8 }}>
-                  · 已发放累计：所有正面积分流水（报到、游戏、管理员加分等）之和。<br />
+                  · 已发放累计：所有正面积分流水（签到奖励、游戏、管理员加分等）之和。<br />
                   · 剩余可发 = 预算上限 − 已发放累计。<br />
                   · 员工当前持有：员工现有积分总和；拍卖冻结中：出价暂时冻结、尚未结标的积分。<br />
                   · 拍卖已消耗：已经结标扣除的积分；试拍结标退回的积分不计入消耗。
