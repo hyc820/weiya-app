@@ -23,7 +23,7 @@
 - 前端：React 18 + React Router + Vite
 - 后端：Supabase（PostgreSQL + RPC 函数）
 - 部署：GitHub Pages（当前主站，仓库 `main` 分支的 `docs/` 目录）
-- 备用站：Cloudflare Workers 静态资源（同一仓库自动构建，作为入口故障时的第二地址）
+- 备用站：腾讯云 CloudBase 静态托管（上传预构建产物，国内网络可正常访问）
 
 ## 快速开始
 
@@ -116,19 +116,17 @@ git add docs && git commit -m "build: 发布新版本" && git push
 - `.nojekyll` 防止 GitHub Pages 忽略下划线开头的文件
 - 推送后 1-2 分钟自动生效，无需额外操作
 
-### 备用站：Cloudflare Workers（静态资源）
+### 备用站：腾讯云 CloudBase 静态托管（国内可访问）
 
-用于主站入口临时打不开时切换，数据仍连接同一个 Supabase，积分与出价实时同步。
+主站入口临时打不开时切换（GitHub Pages 在国内偶发访问不畅），数据仍连接同一个 Supabase，积分与出价实时同步。
 
-1. Cloudflare Dashboard → **Workers & Pages** → **Create**，使用 Workers 的 **Create an app** 流程连接 GitHub
-2. 选择仓库 `hyc820/weiya-app`、分支 `main`；Project name 填 `weiya-app`
-3. Build command 填 `npm run build`，Deploy command 保持 `npx wrangler deploy`（读取仓库内 `wrangler.toml`）
-4. 在项目 **Settings → Build → Build variables and secrets** 添加（类型选 `Variable` 明文）：
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. 部署完成后得到 `https://weiya-app.178732294.workers.dev`，之后每次 push 自动重新构建；若返回 404，在 **Domains** 里把 Production 的 workers.dev 开关打开
+1. 本地构建：`npm run build`，把 `dist/` 整个目录打包成 zip
+2. 腾讯云 CloudBase 控制台 → **静态网站托管** → 上传预构建产物（zip）
+3. 关键设置：**安装命令、构建命令都留空**；构建产物目录、部署路径均填 `/`
+4. Supabase 变量在本地构建时已注入，云端无需再配置环境变量
+5. 部署完成后得到 `https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/`
 
-`wrangler.toml` 已配置 `assets.not_found_handling = "single-page-application"`，`/display`、`/admin` 等子路由刷新会回退到 `index.html`。不要再添加 `_redirects`，会与 SPA 回退冲突并触发无限重定向。
+实测（2026-12-07）：根路径与 `/login`、`/display`、`/admin` 等子路由均正常返回，`DISPLAY01` 登录后大屏实时数据正常，说明子路由回退与数据库连接均已生效。若子路由返回 404，先检查是否误填了构建命令导致产物未完整上传到根目录。
 
 注意：切换域名后员工需要重新输入一次工号（无密码）；建议海报和大屏待机页同时展示主备两个入口二维码。
 
@@ -139,13 +137,13 @@ git add docs && git commit -m "build: 发布新版本" && git push
 | 入口 | 地址 | 用途 |
 | --- | --- | --- |
 | 主入口 | https://hyc820.github.io/weiya-app/ | 日常使用 |
-| 备用入口 | https://weiya-app.178732294.workers.dev/ | 主入口打不开时切换 |
+| 备用入口 | https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/ | 主入口打不开时切换（腾讯云 CloudBase） |
 
 - 仓库根目录已提供 `尾牙平台-主备双二维码.png`，可直接打印或投到大屏
 - 两个入口连接同一个 Supabase，积分、出价、得标、游戏数据完全同步；员工混用两个入口不会产生重复数据
 - 切换后员工需在新域名重新输入一次工号（无密码）；登录状态按域名隔离
 - 建议管理员固定在一个入口操作后台，大屏固定一个入口展示
-- 两站都会随 `main` 分支更新：主站由本地构建 `docs/` 推送生效，备用站由 Cloudflare 自动构建
+- 主站随 `main` 分支的 `docs/` 推送更新；备用站需重新构建 `dist/` 后上传 CloudBase
 
 ### 生成员工个人工号 QR 码
 
@@ -214,7 +212,6 @@ git add docs && git commit -m "build: 发布新版本" && git push
 ├── supabase/
 │   ├── schema.sql             # 数据库建表脚本（含事务函数）
 │   └── migration_*.sql        # 按日期命名的增量迁移脚本
-├── public/_redirects          # Cloudflare Pages / Netlify 的 SPA 回退
 ├── package.json
 ├── vite.config.js
 └── .env.example
@@ -277,12 +274,13 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - **拍品图片**：新增商品时可上传图片（JPG/PNG/WebP/GIF，≤5MB，带预览和移除）；商品管理列表里每件拍品可「上传/更换图片」；手机端竞拍中心与大屏展示图片，未上传时显示礼盒占位图；盲盒结标前仍隐藏图片与描述。
 - **存储桶**：`auction-images`（公开读，匿名可上传，仅限图片、5MB 上限）。
 
-### 当前状态（2026-12-06）
+### 当前状态（2026-12-07）
 
 - 线上地址（主入口）：https://hyc820.github.io/weiya-app/
 - 部署方式：GitHub Pages，仓库 `main` 分支 `/docs` 目录；每次构建后推送自动生效
-- 备用入口：https://weiya-app.178732294.workers.dev/ （Cloudflare Workers，已启用 workers.dev，连接同一个 Supabase）
-- 备用站实测通过：登录页、管理员后台、DISPLAY01 大屏、`/display` 刷新均正常
+- 备用入口：https://weiya-d6gqbdwrh865ec4b4-1553630639.tcloudbaseapp.com/ （腾讯云 CloudBase 静态托管，连接同一个 Supabase）
+- 备用站实测通过（2026-12-07）：根路径与 `/login`、`/display`、`/admin` 等子路由均返回 200，静态资源正常，`DISPLAY01` 登录后大屏实时数据正常
+- 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
 - 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录）
 - 大屏：`DISPLAY01` 登录后进入 `/display`，支持快捷键 `0/1/2` 切换待机/游戏/拍卖
 - 管理员：`EMP001` 可进入后台；其余角色为关主/员工
