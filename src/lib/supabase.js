@@ -49,6 +49,23 @@ export const db = {
     return data[0]
   },
 
+  // 拍卖规则（当前出价台阶）
+  getAuctionRules: async () => {
+    const { data, error } = await supabase.rpc('get_auction_rules')
+    if (error) throw error
+    return data || { bid_step: 0 }
+  },
+
+  // 管理员设置出价台阶（0 = 自由加价）
+  setBidStep: async (operatorId, step) => {
+    const { data, error } = await supabase.rpc('set_bid_step', {
+      p_operator_id: operatorId,
+      p_step: step
+    })
+    if (error) throw error
+    return data
+  },
+
   // 结标
   settleAuction: async (itemId) => {
     const { data, error } = await supabase.rpc('settle_auction', { itm_id: itemId })

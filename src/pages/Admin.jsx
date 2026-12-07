@@ -88,6 +88,10 @@ export default function Admin() {
   const [budgetStats, setBudgetStats] = useState(null)
   const [budgetInput, setBudgetInput] = useState('')
 
+  // ===== 拍卖出价台阶 =====
+  const [bidStep, setBidStep] = useState(null)
+  const [bidStepInput, setBidStepInput] = useState('')
+
   // ===== 活动数据重置 =====
   const [resetPreview, setResetPreview] = useState(null)
   const [resetConfirm, setResetConfirm] = useState('')
@@ -151,7 +155,7 @@ export default function Admin() {
   const openTab = (key) => {
     setTab(key)
     if (key === 'employees') loadEmployees()
-    if (key === 'items') loadItems()
+    if (key === 'items') { loadItems(); loadBidStep() }
     if (key === 'budget') loadBudget()
     if (key === 'records') loadRecords()
     if (key === 'games') loadGameRecords()
@@ -527,6 +531,33 @@ export default function Admin() {
       setItems(await db.getAdminItems(employee.id))
     } catch (e) {
       setItems([])
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  // ===== 拍卖出价台阶 =====
+  const loadBidStep = async () => {
+    try {
+      const rules = await db.getAuctionRules()
+      const step = Number(rules?.bid_step) || 0
+      setBidStep(step)
+      setBidStepInput(String(step))
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleSaveBidStep = async () => {
+    const num = parseInt(bidStepInput, 10)
+    if (isNaN(num) || num < 0 || num > 500) {
+      showMsg('❌ 台阶需为 0~500 的整数（0 表示自由加价）')
+      return
+    }
+    try {
+      await db.setBidStep(employee.id, num)
+      showMsg(num > 0 ? `✅ 出价台阶已设为 ${num} 分` : '✅ 已改为自由加价')
+      loadBidStep()
+    } catch (e) {
       showMsg('❌ ' + e.message)
     }
   }
@@ -947,6 +978,37 @@ export default function Admin() {
             {!showItemForm && (
               <button className="btn btn-success" onClick={openItemForm}>+ 新增商品</button>
             )}
+
+            <div className="card" style={{ marginTop: 12 }}>
+              <div style={{ fontWeight: 600 }}>出价台阶</div>
+              <p style={{ fontSize: 12, color: '#999', margin: '4px 0 10px' }}>
+                设置后每次出价必须是该数字的整数倍（如 10 → 50、60、70）；填 0 表示自由加价。
+              </p>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <input
+                  className="input"
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={bidStepInput}
+                  onChange={(e) => setBidStepInput(e.target.value)}
+                  placeholder="例如 10"
+                  style={{ marginBottom: 0 }}
+                />
+                <button
+                  className="btn btn-primary"
+                  style={{ width: 'auto', padding: '0 16px' }}
+                  onClick={handleSaveBidStep}
+                >
+                  保存
+                </button>
+              </div>
+              {bidStep !== null && (
+                <div style={{ fontSize: 12, color: '#666', marginTop: 8 }}>
+                  当前：{bidStep > 0 ? `${bidStep} 分台阶` : '自由加价（+1 起）'}
+                </div>
+              )}
+            </div>
 
             {showItemForm && (
               <div className="card" style={{ margin: 0 }}>

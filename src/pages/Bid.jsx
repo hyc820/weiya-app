@@ -16,16 +16,24 @@ export default function Bid() {
   const [existingBid, setExistingBid] = useState(null)
   const [detail, setDetail] = useState(null)
   const [message, setMessage] = useState('')
+  const [bidStep, setBidStep] = useState(0)
 
   const isAdmin = employee?.role === 'admin'
   const available = (employee?.current_points || 0) - (employee?.locked_points || 0)
   const oldPoints = existingBid?.bid_points || 0
+  // 台阶 > 0 时的最小可选值
+  const nextMultiple = (v, step) => (step > 0 ? Math.ceil(v / step) * step : v)
+  const minFirstBid = item ? nextMultiple(item.base_points, bidStep) : 0
+  const minNextBid = bidStep > 0 ? nextMultiple(oldPoints + 1, bidStep) : oldPoints + 1
 
   useEffect(() => {
     refreshEmployee()
     loadItem()
     loadExistingBid()
     loadDetail()
+    db.getAuctionRules()
+      .then((r) => setBidStep(Number(r?.bid_step) || 0))
+      .catch(() => setBidStep(0))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -84,6 +92,14 @@ export default function Bid() {
     }
     if (pts < item.base_points) {
       setMessage(`出价不可低于起标分 ${item.base_points}`)
+      return
+    }
+    if (bidStep > 0 && pts % bidStep !== 0) {
+      setMessage(`出价须为 ${bidStep} 分的整数倍，例如 ${nextMultiple(pts, bidStep)} 分`)
+      return
+    }
+    if (bidStep > 0 && !existingBid && pts < minFirstBid) {
+      setMessage(`起标 ${item.base_points} 分，首次出价至少 ${minFirstBid} 分（${bidStep} 分台阶）`)
       return
     }
     if (pts <= oldPoints) {
@@ -160,13 +176,15 @@ export default function Bid() {
             <h3 style={{ marginBottom: 4 }}>{existingBid ? '修改您的出价' : '输入您的出价'}</h3>
             <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
               出价可以修改，但只能往上加，不能下调
+              {bidStep > 0 ? `；每次出价须为 ${bidStep} 分的整数倍` : '；可按 1 分递增'}
             </p>
             <input
               className="input"
               type="number"
               inputMode="numeric"
-              min={oldPoints + 1}
-              placeholder={`起标 ${item.base_points} 分`}
+              min={existingBid ? minNextBid : minFirstBid}
+              step={bidStep > 0 ? bidStep : 1}
+              placeholder={`起标 ${item.base_points} 分${bidStep > 0 ? `（${bidStep} 分台阶）` : ''}`}
               value={bid}
               onChange={(e) => setBid(e.target.value)}
             />
