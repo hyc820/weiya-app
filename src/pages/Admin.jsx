@@ -995,6 +995,7 @@ export default function Admin() {
             <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 500 }}>
+                  <span style={{ display: 'inline-block', minWidth: 24, fontWeight: 700, color: '#999' }}>{idx + 1}.</span>
                   {emp.name}
                   <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{emp.employee_no}</span>
                   {emp.role === 'gamemaster' && (
@@ -1002,7 +1003,7 @@ export default function Admin() {
                   )}
                 </div>
                 <div style={{ fontSize: 12, color: '#999' }}>
-                  {emp.department} · 积分 {emp.current_points} · 排名 #{idx + 1}
+                  {emp.department} · 积分 {emp.current_points}
                 </div>
                 {emp.role === 'gamemaster' && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#666' }}>
