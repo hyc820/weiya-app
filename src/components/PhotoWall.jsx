@@ -139,7 +139,7 @@ export default function PhotoWall() {
     const bump = () => {
       setPanelVisible(true)
       clearTimeout(hideTimer.current)
-      hideTimer.current = setTimeout(() => setPanelVisible(false), 5000)
+      hideTimer.current = setTimeout(() => setPanelVisible(false), 3000)
     }
     window.addEventListener('mousemove', bump)
     bump()
