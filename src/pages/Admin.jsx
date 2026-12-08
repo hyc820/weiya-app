@@ -993,33 +993,35 @@ export default function Admin() {
           <div className="card">
             {employees.map((emp, idx) => (
             <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500 }}>
-                  <span style={{ display: 'inline-block', minWidth: 24, fontWeight: 700, color: '#999' }}>{idx + 1}.</span>
-                  {emp.name}
-                  <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{emp.employee_no}</span>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-start' }}>
+                <span style={{ width: 24, flexShrink: 0, fontWeight: 700, color: '#999', lineHeight: '24px' }}>{idx + 1}.</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 500, lineHeight: '24px' }}>
+                    {emp.name}
+                    <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{emp.employee_no}</span>
+                    {emp.role === 'gamemaster' && (
+                      <span className="badge badge-pending" style={{ marginLeft: 6 }}>关主</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#999' }}>
+                    {emp.department} · 积分 {emp.current_points}
+                  </div>
                   {emp.role === 'gamemaster' && (
-                    <span className="badge badge-pending" style={{ marginLeft: 6 }}>关主</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#666' }}>
+                      <span>负责游戏</span>
+                      <select
+                        value={emp.assigned_game || ''}
+                        onChange={(e) => handleSetEmployeeGame(emp, e.target.value)}
+                        style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #ddd', fontSize: 12, background: 'white' }}
+                      >
+                        <option value="">未绑定</option>
+                        {GAMES.map((g) => (
+                          <option key={g.name} value={g.name}>{g.name}</option>
+                        ))}
+                      </select>
+                    </div>
                   )}
                 </div>
-                <div style={{ fontSize: 12, color: '#999' }}>
-                  {emp.department} · 积分 {emp.current_points}
-                </div>
-                {emp.role === 'gamemaster' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#666' }}>
-                    <span>负责游戏</span>
-                    <select
-                      value={emp.assigned_game || ''}
-                      onChange={(e) => handleSetEmployeeGame(emp, e.target.value)}
-                      style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #ddd', fontSize: 12, background: 'white' }}
-                    >
-                      <option value="">未绑定</option>
-                      {GAMES.map((g) => (
-                        <option key={g.name} value={g.name}>{g.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
               </div>
               <button
                 className="btn btn-outline"
