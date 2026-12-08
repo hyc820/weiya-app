@@ -230,6 +230,15 @@ export default function Admin() {
     setEmployees(data || [])
   }
 
+  // 员工管理页即实时积分排名：每 5 秒自动刷新
+  useEffect(() => {
+    if (tab !== 'employees') return
+    loadEmployees()
+    const timer = setInterval(loadEmployees, 5000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
   const handleAdjustPoint = async (empId, name) => {
     const pts = prompt(`请输入要调整的积分（正数=加分，负数=扣分）\n员工：${name}`)
     if (pts === null) return
@@ -972,10 +981,17 @@ export default function Admin() {
         </>
       )}
 
-      {/* 员工管理 */}
+      {/* 员工管理 / 实时积分排名 */}
       {tab === 'employees' && (
-        <div className="card">
-          {employees.map((emp, idx) => (
+        <>
+          <div style={{ padding: '12px 12px 0' }}>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>🏆 实时积分排名</div>
+            <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+              按当前积分从高到低排列，每 5 秒自动刷新；名次变化会直接反映在这里。
+            </div>
+          </div>
+          <div className="card">
+            {employees.map((emp, idx) => (
             <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 500 }}>
@@ -1011,7 +1027,8 @@ export default function Admin() {
               >调整积分</button>
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       {/* 商品管理 */}
@@ -1849,8 +1866,11 @@ export default function Admin() {
           </div>
 
           <button className="btn btn-primary" onClick={handleRefreshRanking}>
-            🔄 刷新排行榜排名
+            🔄 重算排行榜字段
           </button>
+          <p style={{ fontSize: 12, color: '#999', marginTop: 6, lineHeight: 1.6 }}>
+            仅重算数据库里的排名缓存字段，平时无需点击；查看实时名次请到「员工管理」，那里就是实时积分排名。
+          </p>
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>💴 数钱大作战</h4>
             <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 10 }}>
