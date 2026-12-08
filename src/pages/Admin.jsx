@@ -1294,7 +1294,7 @@ export default function Admin() {
               <button
                 className="btn btn-outline"
                 style={{ marginTop: 8 }}
-                onClick={() => navigate(`/bid/${item.id}`)}
+                onClick={() => navigate(`/bid?id=${item.id}`)}
               >查看出价详情</button>
               <button
                 className="btn btn-outline"

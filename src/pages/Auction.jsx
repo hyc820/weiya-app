@@ -52,7 +52,7 @@ export default function Auction() {
           className="card"
           key={item.id}
           style={{ cursor: 'pointer' }}
-          onClick={() => navigate(`/bid/${item.id}`)}
+          onClick={() => navigate(`/bid?id=${item.id}`)}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -81,7 +81,7 @@ export default function Auction() {
           {item.status === 'active' && (
             <button
               className="btn btn-primary"
-              onClick={(e) => { e.stopPropagation(); navigate(`/bid/${item.id}`) }}
+              onClick={(e) => { e.stopPropagation(); navigate(`/bid?id=${item.id}`) }}
             >
               {item.is_trial ? '我要试拍' : '我要竞标'}
             </button>
@@ -90,7 +90,7 @@ export default function Auction() {
             <button
               className="btn btn-outline"
               style={{ marginTop: item.status === 'active' ? 8 : 0 }}
-              onClick={(e) => { e.stopPropagation(); navigate(`/bid/${item.id}`) }}
+              onClick={(e) => { e.stopPropagation(); navigate(`/bid?id=${item.id}`) }}
             >
               {item.status === 'settled' ? '查看竞标结果' : '查看出价'}
             </button>

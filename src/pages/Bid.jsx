@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
@@ -8,7 +8,9 @@ const fmtTime = (t) =>
   t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : ''
 
 export default function Bid() {
-  const { itemId } = useParams()
+  const { itemId: pathItemId } = useParams()
+  const [searchParams] = useSearchParams()
+  const itemId = searchParams.get('id') || pathItemId
   const navigate = useNavigate()
   const { employee, refreshEmployee } = useAuth()
   const [item, setItem] = useState(null)
@@ -28,6 +30,10 @@ export default function Bid() {
   const minNextBid = bidStep > 0 ? nextMultiple(oldPoints + 1, bidStep) : oldPoints + 1
 
   useEffect(() => {
+    if (!itemId) {
+      navigate('/auction', { replace: true })
+      return
+    }
     refreshEmployee()
     loadItem()
     loadExistingBid()

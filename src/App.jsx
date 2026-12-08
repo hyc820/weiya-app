@@ -63,6 +63,7 @@ export default function App() {
       <Route path="/game-master" element={<GameMasterRoute><GameMaster /></GameMasterRoute>} />
       <Route path="/auction" element={<ProtectedRoute><Auction /></ProtectedRoute>} />
       <Route path="/bid/:itemId" element={<ProtectedRoute><Bid /></ProtectedRoute>} />
+      <Route path="/bid" element={<ProtectedRoute><Bid /></ProtectedRoute>} />
       <Route path="/my-bids" element={<ProtectedRoute><MyBids /></ProtectedRoute>} />
       <Route path="/winners" element={<ProtectedRoute><Winners /></ProtectedRoute>} />
       <Route path="/announcement" element={<ProtectedRoute><Announcement /></ProtectedRoute>} />
