@@ -457,7 +457,7 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
         <div>
           <div style={{ fontSize: 'clamp(13px,1.1vw,18px)', color: 'rgba(255,255,255,.55)', letterSpacing: 2 }}>
             {session.title ? `${session.title} · ` : ''}
-            {session.status === 'settled' ? '最终排名' : '距离结束'}
+            {session.status === 'settled' ? '最终排名 · 获得积分' : '距离结束'}
           </div>
           <div
             style={{
@@ -498,8 +498,21 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
             <div style={{ flex: 1, height: 'clamp(9px,1vh,16px)', background: 'rgba(255,255,255,.07)', borderRadius: 999 }}>
               <div className="dp-bar" style={{ width: `${(p.score / maxScore) * 100}%` }} />
             </div>
-            <div style={{ width: 'clamp(100px,8vw,160px)', textAlign: 'right', fontSize: 'clamp(16px,1.6vw,28px)', fontWeight: 900, color: '#FFD166', fontVariantNumeric: 'tabular-nums' }}>
-              ¥{fmt(p.score)}
+            <div style={{ width: 'clamp(120px,10vw,200px)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+              {session.status === 'settled' ? (
+                <>
+                  <div style={{ fontSize: 'clamp(20px,2vw,36px)', fontWeight: 900, color: '#7CE0D3', lineHeight: 1.1 }}>
+                    +{fmt(p.reward_points)} 分
+                  </div>
+                  <div style={{ fontSize: 'clamp(11px,.9vw,15px)', color: 'rgba(255,255,255,.45)', marginTop: 2 }}>
+                    ¥{fmt(p.score)}
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: 'clamp(16px,1.6vw,28px)', fontWeight: 900, color: '#FFD166' }}>
+                  ¥{fmt(p.score)}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -517,11 +530,13 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
       )}
       {session.status === 'settled' && (
         <div style={{ marginTop: '1vh', textAlign: 'center', color: 'rgba(255,255,255,.65)', fontSize: 'clamp(13px,1.1vw,18px)' }}>
-          本局已结算 · 奖励已发放到员工积分
+          本局已结算 · 奖励积分已发放到员工积分
         </div>
       )}
       <div style={{ marginTop: '.5vh', textAlign: 'center', color: 'rgba(255,255,255,.35)', fontSize: 'clamp(10px,.9vw,14px)' }}>
-        数钱金额仅用于排名，不兑换积分 · 积分奖励按名次发放
+        {session.status === 'settled'
+          ? '最终排名以积分奖励为主，数钱金额仅作参考'
+          : '数钱金额仅用于排名，不兑换积分 · 积分奖励按名次发放'}
       </div>
     </div>
   )
@@ -710,12 +725,18 @@ function AuctionScene({ auction, remaining }) {
                   🧪 试拍
                 </span>
               )}
+              {item.is_sealed && (
+                <span style={{ background: 'rgba(124,58,237,.22)', color: '#D8B4FE', border: '1px solid rgba(124,58,237,.6)', borderRadius: 999, padding: '5px 16px', fontSize: 'clamp(14px,1.2vw,22px)', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                  🔒 暗标
+                </span>
+              )}
             </div>
           </div>
 
           <div style={{ fontSize: 'clamp(17px,1.35vw,26px)', color: 'rgba(255,255,255,.5)' }}>
             起标 {fmt(item.base_points)} 分
             {item.description ? ` · ${item.description}` : ''}
+            {!item.auto_settle && item.end_time ? ` · 结束时间 ${fmtTime(item.end_time)}` : ''}
           </div>
 
           <div
@@ -726,50 +747,80 @@ function AuctionScene({ auction, remaining }) {
             }}
           />
 
-          <div
-            style={{
-              background: 'linear-gradient(135deg, rgba(255,209,102,.18), rgba(255,209,102,.035))',
-              border: '1px solid rgba(255,209,102,.38)',
-              borderRadius: 20,
-              padding: '2.2vh 1.6vw',
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ fontSize: 'clamp(16px,1.35vw,24px)', color: 'rgba(255,255,255,.62)', letterSpacing: 2 }}>
-              当前最高价
-            </div>
+          {item.is_sealed ? (
             <div
               style={{
-                fontSize: 'clamp(56px,7vw,128px)',
-                fontWeight: 900,
-                color: '#FFD166',
-                lineHeight: 1.05,
-                fontVariantNumeric: 'tabular-nums',
-                whiteSpace: 'nowrap'
+                background: 'linear-gradient(135deg, rgba(124,58,237,.26), rgba(124,58,237,.06))',
+                border: '1px solid rgba(124,58,237,.5)',
+                borderRadius: 20,
+                padding: '2.2vh 1.6vw',
+                textAlign: 'center'
               }}
             >
-              {auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
+              <div style={{ fontSize: 'clamp(26px,3vw,56px)', fontWeight: 900, color: '#D8B4FE', letterSpacing: 4 }}>
+                🔒 暗标出价中
+              </div>
+              <div style={{ fontSize: 'clamp(14px,1.2vw,22px)', color: 'rgba(255,255,255,.55)', marginTop: 8 }}>
+                已出价 {fmt(auction.stats?.bidder_count)} 人 · 最高价结标后统一揭晓
+              </div>
             </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '1.4vw', marginTop: '2vh' }}>
-            <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
-              <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
-                剩余时间
+          ) : (
+            <div
+              style={{
+                background: 'linear-gradient(135deg, rgba(255,209,102,.18), rgba(255,209,102,.035))',
+                border: '1px solid rgba(255,209,102,.38)',
+                borderRadius: 20,
+                padding: '2.2vh 1.6vw',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: 'clamp(16px,1.35vw,24px)', color: 'rgba(255,255,255,.62)', letterSpacing: 2 }}>
+                当前最高价
               </div>
               <div
                 style={{
-                  fontSize: 'clamp(32px,3.3vw,64px)',
+                  fontSize: 'clamp(56px,7vw,128px)',
                   fontWeight: 900,
-                  color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
+                  color: '#FFD166',
                   lineHeight: 1.05,
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
               >
-                {fmtCountdown(remaining)}
+                {auction.stats?.highest_bid ? `${fmt(auction.stats.highest_bid)} 分` : '—'}
               </div>
             </div>
+          )}
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: item.auto_settle
+                ? (item.is_sealed ? '1fr 1fr' : '1.15fr 1fr 1fr')
+                : (item.is_sealed ? '1fr' : '1fr 1fr'),
+              gap: '1.4vw',
+              marginTop: '2vh'
+            }}
+          >
+            {item.auto_settle && (
+              <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
+                <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
+                  剩余时间
+                </div>
+                <div
+                  style={{
+                    fontSize: 'clamp(32px,3.3vw,64px)',
+                    fontWeight: 900,
+                    color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
+                    lineHeight: 1.05,
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {fmtCountdown(remaining)}
+                </div>
+              </div>
+            )}
             <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
               <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
                 出价人数
@@ -778,18 +829,24 @@ function AuctionScene({ auction, remaining }) {
                 {fmt(auction.stats?.bidder_count)}
               </div>
             </div>
-            <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
-              <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
-                出价总次数
+            {!item.is_sealed && (
+              <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.07)', background: 'rgba(0,0,0,.18)' }}>
+                <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.6)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
+                  出价总次数
+                </div>
+                <div style={{ fontSize: 'clamp(32px,3.3vw,64px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  {fmt(auction.stats?.bid_count)}
+                </div>
               </div>
-              <div style={{ fontSize: 'clamp(32px,3.3vw,64px)', fontWeight: 900, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {fmt(auction.stats?.bid_count)}
-              </div>
-            </div>
+            )}
           </div>
 
           <div style={{ marginTop: '1.6vh', fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.38)' }}>
-            {auction.last_bid_at ? `最近出价 ${fmtTime(auction.last_bid_at)}` : '等待第一口价'}
+            {item.is_sealed
+              ? '暗标进行中 · 结标后统一公布全部出价'
+              : auction.last_bid_at
+                ? `最近出价 ${fmtTime(auction.last_bid_at)}`
+                : '等待第一口价'}
           </div>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { supabase, db } from '../lib/supabase'
 import { GAMES } from '../lib/games'
 
 export default function GameMaster() {
-  const { employee } = useAuth()
+  const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
   const [scanInput, setScanInput] = useState('')
   const [target, setTarget] = useState(null)
@@ -96,13 +96,20 @@ export default function GameMaster() {
     return () => { stopScanner() }
   }, [])
 
+  // 进入页面时刷新一次，拿到管理员刚绑定的游戏项目
+  useEffect(() => {
+    refreshEmployee()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleAddPoint = async (points) => {
-    if (!target || !selectedGame) {
+    const gameName = selectedGame || assignedGame?.name
+    if (!target || !gameName) {
       setMessage('请先选择游戏')
       return
     }
     try {
-      const result = await db.addGamePoint(target.id, selectedGame, points, employee.name)
+      const result = await db.addGamePoint(target.id, gameName, points, employee.name)
       const bonus = Number(result?.bonus_points || 0)
       setMessage(
         `✅ ${target.name} 获得 ${points} 积分！` +
@@ -158,6 +165,12 @@ export default function GameMaster() {
 
   const attemptsOf = (gameName) =>
     completedGames.filter((r) => r.game_name === gameName).length
+
+  // 关主账号绑定的游戏：进入加分页直接显示该游戏的加分档位
+  const assignedGame = GAMES.find((g) => g.name === employee?.assigned_game) || null
+  const activeGame = selectedGame
+    ? GAMES.find((g) => g.name === selectedGame) || null
+    : assignedGame
 
   return (
     <div className="app-container">
@@ -238,52 +251,70 @@ export default function GameMaster() {
             </div>
           </div>
 
-          <div className="card">
-            <h3 style={{ marginBottom: 12 }}>选择游戏</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {GAMES.map((g) => {
-                const used = attemptsOf(g.name)
-                const done = used >= 2
-                return (
-                  <button
-                    key={g.name}
-                    className="btn"
-                    disabled={done}
-                    style={{
-                      flex: '0 0 auto',
-                      padding: '8px 16px',
-                      background: done ? '#e8e8e8' : selectedGame === g.name ? '#FF6B35' : '#f0f0f0',
-                      color: done ? '#aaa' : selectedGame === g.name ? 'white' : '#333',
-                      fontSize: 14,
-                      width: 'auto',
-                      opacity: done ? 0.6 : 1,
-                      cursor: done ? 'not-allowed' : 'pointer'
-                    }}
-                    onClick={() => !done && setSelectedGame(g.name)}
-                  >
-                    {g.name} {used}/2{used === 1 ? ' · 可再参加 1 次' : ''}
-                  </button>
-                )
-              })}
+          {!assignedGame && (
+            <div className="card">
+              <h3 style={{ marginBottom: 12 }}>选择游戏</h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {GAMES.map((g) => {
+                  const used = attemptsOf(g.name)
+                  const done = used >= 2
+                  return (
+                    <button
+                      key={g.name}
+                      className="btn"
+                      disabled={done}
+                      style={{
+                        flex: '0 0 auto',
+                        padding: '8px 16px',
+                        background: done ? '#e8e8e8' : selectedGame === g.name ? '#FF6B35' : '#f0f0f0',
+                        color: done ? '#aaa' : selectedGame === g.name ? 'white' : '#333',
+                        fontSize: 14,
+                        width: 'auto',
+                        opacity: done ? 0.6 : 1,
+                        cursor: done ? 'not-allowed' : 'pointer'
+                      }}
+                      onClick={() => !done && setSelectedGame(g.name)}
+                    >
+                      {g.name} {used}/2{used === 1 ? ' · 可再参加 1 次' : ''}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
-          {selectedGame && (() => {
-            const game = GAMES.find((g) => g.name === selectedGame)
+          {assignedGame && (
+            <div className="card" style={{ background: '#F3E8FF', border: '1px solid #E9D5FF' }}>
+              <div style={{ fontSize: 12, color: '#7C3AED', fontWeight: 600 }}>本关主负责游戏</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: '#6D28D9', marginTop: 2 }}>{assignedGame.name}</div>
+              <div style={{ fontSize: 12, color: '#8B5CF6', marginTop: 2 }}>直接选择下方加分档位，无需再选游戏</div>
+            </div>
+          )}
+
+          {activeGame && (() => {
+            const used = attemptsOf(activeGame.name)
+            const done = used >= 2
             return (
               <div className="card">
-                <h3 style={{ marginBottom: 12 }}>{selectedGame} · 选择加分</h3>
+                <h3 style={{ marginBottom: 12 }}>
+                  {activeGame.name} · 选择加分
+                  <span style={{ fontSize: 12, color: '#999', fontWeight: 400, marginLeft: 8 }}>已参加 {used}/2</span>
+                </h3>
                 <div className="btn-grid">
-                  {game.options.map((o) => (
+                  {activeGame.options.map((o) => (
                     <button
                       key={o.points}
                       className="btn btn-success"
+                      disabled={done}
                       onClick={() => handleAddPoint(o.points)}
                     >
                       +{o.points} 分 · {o.label}
                     </button>
                   ))}
                 </div>
+                {done && (
+                  <p style={{ fontSize: 12, color: '#999', marginTop: 8 }}>本员工该项目已完成 2 次，不可再加分。</p>
+                )}
               </div>
             )
           })()}

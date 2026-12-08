@@ -401,6 +401,31 @@ export default function MoneyGame({ live = false }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, phase])
 
+  // 游戏中每 3 秒同步当前金额，供大屏实时排名；结束时再提交最终成绩
+  useEffect(() => {
+    if (!live || phase !== 'playing' || !employee?.id) return
+    const sync = async () => {
+      const s = sessionRef.current
+      if (!s || s.status !== 'running') return
+      if (tapsRef.current <= 0) return
+      try {
+        await db.submitGameScore(
+          s.id,
+          employee.id,
+          scoreRef.current,
+          tapsRef.current,
+          maxComboRef.current
+        )
+      } catch {
+        // 同步失败不影响游戏，下一轮再试
+      }
+    }
+    sync()
+    const timer = setInterval(sync, 3000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, phase, employee?.id])
+
   // 等待阶段：上报在线心跳，显示已进入人数
   useEffect(() => {
     if (!live || !session?.id || session.status !== 'waiting' || !employee?.id) return

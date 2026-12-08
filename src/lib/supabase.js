@@ -113,8 +113,8 @@ export const db = {
     return data.publicUrl
   },
 
-  // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍）
-  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false, imageUrl = null) => {
+  // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍；isSealed 为暗标）
+  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false, imageUrl = null, isSealed = false) => {
     const { data, error } = await supabase.rpc('create_auction_item', {
       p_name: name,
       p_base: basePoints,
@@ -122,7 +122,49 @@ export const db = {
       p_end: endTime,
       p_is_blind: isBlind,
       p_is_trial: isTrial,
-      p_image_url: imageUrl
+      p_image_url: imageUrl,
+      p_is_sealed: isSealed
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 撤销本人出价（每件拍品仅一次，暗标不可撤销）
+  revokeBid: async (employeeId, itemId) => {
+    const { data, error } = await supabase.rpc('revoke_bid', {
+      p_employee_id: employeeId,
+      p_item_id: itemId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 本人出价与撤销机会
+  getMyBidState: async (itemId, employeeId) => {
+    const { data, error } = await supabase.rpc('get_my_bid_state', {
+      p_item_id: itemId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return (data && data[0]) || { bid_points: null, revoked_once: false, can_revoke: false }
+  },
+
+  // 管理员把盲盒改为公开拍品
+  revealAuctionItem: async (itemId, operatorId) => {
+    const { data, error } = await supabase.rpc('reveal_auction_item', {
+      p_item_id: itemId,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员给关主绑定游戏项目
+  setEmployeeGame: async (employeeId, game, operatorId) => {
+    const { data, error } = await supabase.rpc('set_employee_game', {
+      p_employee_id: employeeId,
+      p_game: game,
+      p_operator_id: operatorId
     })
     if (error) throw error
     return data

@@ -60,6 +60,9 @@ export default function Auction() {
               {item.is_trial && (
                 <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
               )}
+              {item.is_sealed && (
+                <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
+              )}
             </div>
             {getStatusBadge(item.status)}
           </div>

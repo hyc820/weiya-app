@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
+import { GAMES } from '../lib/games'
 
 const ROLE_MAP = {
   admin: 'admin',
@@ -80,7 +81,7 @@ export default function Admin() {
   const [importPreview, setImportPreview] = useState({ rows: [], errors: [] })
   const [importing, setImporting] = useState(false)
   const [showItemForm, setShowItemForm] = useState(false)
-  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false, imageUrl: '' })
+  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false, isSealed: false, imageUrl: '' })
   const [imageUploading, setImageUploading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -607,6 +608,29 @@ export default function Admin() {
     }
   }
 
+  // 盲盒随时改为公开拍品（显示真实名称与图片）
+  const handleRevealItem = async (item) => {
+    if (!confirm(`确认把「盲盒${item.blind_no}」改为公开拍品？\n公开后大屏和员工端会立即显示真实名称、图片与描述，不能改回盲盒。`)) return
+    try {
+      const msg = await db.revealAuctionItem(item.id, employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  // 关主绑定游戏
+  const handleSetEmployeeGame = async (emp, game) => {
+    try {
+      const msg = await db.setEmployeeGame(emp.id, game, employee.id)
+      showMsg('✅ ' + msg)
+      loadEmployees()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
   const handleDeleteItem = async (item) => {
     const note =
       item.status === 'active'
@@ -639,6 +663,7 @@ export default function Admin() {
       end: toLocalInput(new Date(Date.now() + 2 * 3600000)),
       isBlind: false,
       isTrial: false,
+      isSealed: false,
       imageUrl: ''
     })
     setShowItemForm(true)
@@ -698,7 +723,7 @@ export default function Admin() {
     if (end <= start) return showMsg('结束时间必须晚于开始时间')
 
     try {
-      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial, form.imageUrl || null)
+      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial, form.imageUrl || null, form.isSealed)
       showMsg('✅ 商品已创建')
       setShowItemForm(false)
       loadItems()
@@ -951,15 +976,33 @@ export default function Admin() {
       {tab === 'employees' && (
         <div className="card">
           {employees.map((emp, idx) => (
-            <div className="list-item" key={emp.id}>
-              <div>
+            <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 500 }}>
                   {emp.name}
                   <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{emp.employee_no}</span>
+                  {emp.role === 'gamemaster' && (
+                    <span className="badge badge-pending" style={{ marginLeft: 6 }}>关主</span>
+                  )}
                 </div>
                 <div style={{ fontSize: 12, color: '#999' }}>
                   {emp.department} · 积分 {emp.current_points} · 排名 #{idx + 1}
                 </div>
+                {emp.role === 'gamemaster' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#666' }}>
+                    <span>负责游戏</span>
+                    <select
+                      value={emp.assigned_game || ''}
+                      onChange={(e) => handleSetEmployeeGame(emp, e.target.value)}
+                      style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #ddd', fontSize: 12, background: 'white' }}
+                    >
+                      <option value="">未绑定</option>
+                      {GAMES.map((g) => (
+                        <option key={g.name} value={g.name}>{g.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
               <button
                 className="btn btn-outline"
@@ -1083,50 +1126,64 @@ export default function Admin() {
                 />
 
                 <label style={{ fontSize: 13, color: '#666' }}>竞拍类型</label>
-                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn"
                     style={{
-                      flex: 1,
+                      flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: !form.isBlind && !form.isTrial ? '#FF6B35' : '#f0f0f0',
-                      color: !form.isBlind && !form.isTrial ? 'white' : '#333'
+                      background: !form.isBlind && !form.isTrial && !form.isSealed ? '#FF6B35' : '#f0f0f0',
+                      color: !form.isBlind && !form.isTrial && !form.isSealed ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: false, isTrial: false })}
+                    onClick={() => setForm({ ...form, isBlind: false, isTrial: false, isSealed: false })}
                   >公开竞拍</button>
                   <button
                     type="button"
                     className="btn"
                     style={{
-                      flex: 1,
+                      flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
                       background: form.isBlind ? '#FF6B35' : '#f0f0f0',
                       color: form.isBlind ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: true, isTrial: false })}
+                    onClick={() => setForm({ ...form, isBlind: true, isTrial: false, isSealed: false })}
                   >盲盒竞拍</button>
                   <button
                     type="button"
                     className="btn"
                     style={{
-                      flex: 1,
+                      flex: '1 0 40%',
+                      padding: 10,
+                      fontSize: 13,
+                      background: form.isSealed ? '#7C3AED' : '#f0f0f0',
+                      color: form.isSealed ? 'white' : '#333'
+                    }}
+                    onClick={() => setForm({ ...form, isBlind: false, isTrial: false, isSealed: true })}
+                  >🔒 暗标</button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
                       background: form.isTrial ? '#2A9D8F' : '#f0f0f0',
                       color: form.isTrial ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: false, isTrial: true })}
+                    onClick={() => setForm({ ...form, isBlind: false, isTrial: true, isSealed: false })}
                   >🧪 试拍</button>
                 </div>
                 <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
                   {form.isTrial
                     ? '试拍：员工照常冻结积分出价，结标后所有冻结积分原路退回，不扣分、不产生得标者。'
-                    : form.isBlind
-                      ? '盲盒结标前对外只显示「盲盒N」，并隐藏图片与描述；结标后显示「盲盒N-真实名称」。'
-                      : '公开竞拍：商品名称、图片和描述对所有员工可见。'}
+                    : form.isSealed
+                      ? '暗标：每名员工只能出价一次，出价后不可修改、不可撤销；竞拍期间大屏不显示最高价，结标后统一揭晓。'
+                      : form.isBlind
+                        ? '盲盒结标前对外只显示「盲盒N」，并隐藏图片与描述；结标后显示「盲盒N-真实名称」。管理员可随时改为公开拍品。'
+                        : '公开竞拍：商品名称、图片和描述对所有员工可见，出价可多次上调。'}
                 </p>
 
                 <label style={{ fontSize: 13, color: '#666' }}>开始时间</label>
@@ -1166,6 +1223,9 @@ export default function Admin() {
                     {item.is_trial && (
                       <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
                     )}
+                    {item.is_sealed && (
+                      <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
+                    )}
                     {item.is_current && (
                       <span className="badge" style={{ background: '#FFF3E0', color: '#B45309' }}>🖥️ 大屏当前</span>
                     )}
@@ -1201,6 +1261,13 @@ export default function Admin() {
                   style={{ marginTop: 12 }}
                   onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
                 >立即结标</button>
+              )}
+              {item.is_blind && (
+                <button
+                  className="btn btn-outline"
+                  style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
+                  onClick={() => handleRevealItem(item)}
+                >🔓 改为公开拍品</button>
               )}
               <button
                 className="btn btn-outline"
