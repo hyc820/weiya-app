@@ -18,5 +18,7 @@ for (const out of ['dist', 'docs']) {
     fs.mkdirSync(dir, { recursive: true })
     fs.copyFileSync(index, path.join(dir, 'index.html'))
   }
-  console.log(`已为 ${out} 生成 ${routes.length} 个路由入口`)
+  // 复制一份 404.html，供静态托管配置错误文档时使用
+  fs.copyFileSync(index, path.join(root, '404.html'))
+  console.log(`已为 ${out} 生成 ${routes.length} 个路由入口和 404.html`)
 }
