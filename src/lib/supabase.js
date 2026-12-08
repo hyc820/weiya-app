@@ -392,11 +392,11 @@ export const db = {
     return data || { mode: 'none' }
   },
 
-  // 展示大屏当前画面模式：idle / game / auction
+  // 展示大屏当前画面模式：idle / game / auction / photos
   getDisplayMode: async () => {
     const { data, error } = await supabase.rpc('get_display_mode')
     if (error) throw error
-    return ['idle', 'game', 'auction'].includes(data) ? data : 'idle'
+    return ['idle', 'game', 'auction', 'photos'].includes(data) ? data : 'idle'
   },
 
   // 切换展示大屏画面（管理员或展示账号）

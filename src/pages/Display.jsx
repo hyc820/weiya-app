@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../context/AuthContext'
 import { db } from '../lib/supabase'
+import PhotoWall from '../components/PhotoWall'
 
 const fmt = (n) => Number(n || 0).toLocaleString('zh-CN')
 const fmtTime = (t) =>
@@ -140,6 +141,7 @@ export default function Display() {
     const onKey = (e) => {
       if (e.key === '1') changeMode('game')
       if (e.key === '2') changeMode('auction')
+      if (e.key === '3') changeMode('photos')
       if (e.key === '0') changeMode('idle')
       if (e.key === 'f' || e.key === 'F') toggleFullscreen()
     }
@@ -174,7 +176,9 @@ export default function Display() {
       ? 'radial-gradient(circle at 16% 0%, #5c1010 0%, #2b0606 38%, #120202 100%)'
       : mode === 'auction'
         ? 'radial-gradient(circle at 50% 0%, #3d2b05 0%, #1d1302 42%, #0b0700 100%)'
-        : 'radial-gradient(circle at 50% 10%, #2b0808 0%, #160303 48%, #080101 100%)'
+        : mode === 'photos'
+          ? '#04060c'
+          : 'radial-gradient(circle at 50% 10%, #2b0808 0%, #160303 48%, #080101 100%)'
 
   return (
     <div className="dp-root" style={{ background: theme }}>
@@ -332,7 +336,7 @@ export default function Display() {
         <div>
           <div className="dp-brand">2027 尾牙现场</div>
           <div className="dp-title">
-            {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : '现场大屏'}
+            {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
@@ -361,6 +365,7 @@ export default function Display() {
           {mode === 'auction' && (
             <AuctionScene auction={auction} remaining={itemRemaining} />
           )}
+          {mode === 'photos' && <PhotoWall />}
         </div>
       )}
 
@@ -369,6 +374,7 @@ export default function Display() {
         <button className={`dp-cbtn ${mode === 'idle' ? 'active' : ''}`} onClick={() => changeMode('idle')}>待机</button>
         <button className={`dp-cbtn ${mode === 'game' ? 'active' : ''}`} onClick={() => changeMode('game')}>游戏</button>
         <button className={`dp-cbtn ${mode === 'auction' ? 'active' : ''}`} onClick={() => changeMode('auction')}>拍卖</button>
+        <button className={`dp-cbtn ${mode === 'photos' ? 'active' : ''}`} onClick={() => changeMode('photos')}>照片墙</button>
         <button className="dp-cbtn ghost" onClick={toggleFullscreen}>全屏</button>
         <button className="dp-cbtn ghost" onClick={switchAccount}>切换账号</button>
       </div>

@@ -139,7 +139,8 @@ export default function Admin() {
   const SCREEN_LABEL = {
     idle: '待机欢迎页',
     game: '游戏画面',
-    auction: '拍卖画面'
+    auction: '拍卖画面',
+    photos: '照片墙'
   }
 
   const TABS = [
@@ -2068,7 +2069,8 @@ function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
   const options = [
     { key: 'idle', label: '待机' },
     { key: 'game', label: '游戏' },
-    { key: 'auction', label: '拍卖' }
+    { key: 'auction', label: '拍卖' },
+    { key: 'photos', label: '照片墙' }
   ]
 
   return (
