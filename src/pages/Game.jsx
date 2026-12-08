@@ -42,7 +42,7 @@ export default function Game() {
               <div>
                 <div style={{ fontWeight: 500 }}>{game.name}</div>
                 <div style={{ fontSize: 12, color: '#999' }}>
-                  积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')} · 已参加 {played}/2
+                  积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')}
                 </div>
               </div>
               <span
