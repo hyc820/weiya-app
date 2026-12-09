@@ -33,7 +33,7 @@ export default function MyQR() {
           <QRCodeSVG value={employee?.employee_no || ''} size={220} level="M" />
         </div>
 
-        <div style={{ color: '#C2410C', fontWeight: 600, fontSize: 15 }}>
+        <div style={{ color: '#FF6B35', fontWeight: 600, fontSize: 15 }}>
           请将此码出示给关主扫描
         </div>
         <div style={{ color: '#6B7280', fontSize: 13, marginTop: 8, lineHeight: 1.6 }}>

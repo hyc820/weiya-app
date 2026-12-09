@@ -397,7 +397,7 @@ export default function Display() {
           white-space: nowrap;
         }
         .dp-cbtn.active {
-          background: #C2410C;
+          background: #FF6B35;
           color: #fff;
         }
         .dp-cbtn.ghost {

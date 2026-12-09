@@ -27,7 +27,7 @@ export default function Login() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #c2410c, #9c3408)' }}>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #FF6B35, #FF8F5E)' }}>
       <div className="app-container" style={{ background: 'transparent', paddingBottom: 0 }}>
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 24px' }}>
         <div style={{ textAlign: 'center', marginBottom: 40 }}>

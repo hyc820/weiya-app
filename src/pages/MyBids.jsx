@@ -75,7 +75,7 @@ export default function MyBids() {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#C2410C' }}>{b.bid_points} 分</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#FF6B35' }}>{b.bid_points} 分</div>
                 <span className={`badge ${b.status === 'won' ? 'badge-active' : b.status === 'lost' ? 'badge-settled' : 'badge-pending'}`}>
                   {b.status === 'active'
                     ? '出价中'

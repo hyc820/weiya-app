@@ -1053,7 +1053,7 @@ export default function Admin() {
                 href={`${import.meta.env.BASE_URL}display`}
                 target="_blank"
                 rel="noreferrer"
-                style={{ fontSize: 13, color: '#C2410C', fontWeight: 600, textDecoration: 'none' }}
+                style={{ fontSize: 13, color: '#FF6B35', fontWeight: 600, textDecoration: 'none' }}
               >
                 打开展示大屏 →
               </a>
@@ -1120,7 +1120,7 @@ export default function Admin() {
               href={`${import.meta.env.BASE_URL}display`}
               target="_blank"
               rel="noreferrer"
-              style={{ fontSize: 13, color: '#C2410C', fontWeight: 600, textDecoration: 'none', marginLeft: 'auto' }}
+              style={{ fontSize: 13, color: '#FF6B35', fontWeight: 600, textDecoration: 'none', marginLeft: 'auto' }}
             >
               打开大屏 →
             </a>
@@ -1301,7 +1301,7 @@ export default function Admin() {
                       flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: !form.isBlind && !form.isTrial && !form.isSealed ? '#C2410C' : '#f0f0f0',
+                      background: !form.isBlind && !form.isTrial && !form.isSealed ? '#FF6B35' : '#f0f0f0',
                       color: !form.isBlind && !form.isTrial && !form.isSealed ? 'white' : '#333'
                     }}
                     onClick={() => setForm({ ...form, isBlind: false, isTrial: false, isSealed: false })}
@@ -1313,7 +1313,7 @@ export default function Admin() {
                       flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: form.isBlind ? '#C2410C' : '#f0f0f0',
+                      background: form.isBlind ? '#FF6B35' : '#f0f0f0',
                       color: form.isBlind ? 'white' : '#333'
                     }}
                     onClick={() => setForm({ ...form, isBlind: true, isTrial: false, isSealed: false })}
@@ -1689,7 +1689,7 @@ export default function Admin() {
                   className="badge"
                   style={{
                     background:
-                      gameCurrent.status === 'running' ? '#C2410C' :
+                      gameCurrent.status === 'running' ? '#FF6B35' :
                       gameCurrent.status === 'settled' ? '#0F7B5F' :
                       gameCurrent.status === 'cancelled' ? '#6B7280' : '#FFB703',
                     color: 'white'
@@ -1705,7 +1705,7 @@ export default function Admin() {
                     style={{
                       fontSize: 44,
                       fontWeight: 900,
-                      color: gameRemaining(gameCurrent) <= 5 ? '#E63946' : '#C2410C',
+                      color: gameRemaining(gameCurrent) <= 5 ? '#E63946' : '#FF6B35',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.1
                     }}
@@ -1796,7 +1796,7 @@ export default function Admin() {
                         {p.name}
                         <span style={{ color: '#6B7280', fontSize: 11, marginLeft: 6 }}>{p.department}</span>
                       </span>
-                      <span style={{ color: '#C2410C', fontWeight: 700 }}>¥{p.score.toLocaleString('zh-CN')}</span>
+                      <span style={{ color: '#FF6B35', fontWeight: 700 }}>¥{p.score.toLocaleString('zh-CN')}</span>
                       <span style={{ color: '#6B7280', width: 42, textAlign: 'right' }}>x{p.max_combo}</span>
                       {p.reward_points > 0 && (
                         <span style={{ color: '#0F7B5F', width: 52, textAlign: 'right' }}>+{p.reward_points}</span>
@@ -1834,7 +1834,7 @@ export default function Admin() {
                     flex: 1,
                     padding: 10,
                     fontSize: 13,
-                    background: gameForm.duration === d ? '#C2410C' : '#f0f0f0',
+                    background: gameForm.duration === d ? '#FF6B35' : '#f0f0f0',
                     color: gameForm.duration === d ? 'white' : '#333'
                   }}
                   onClick={() => setGameForm({ ...gameForm, duration: d })}
@@ -1895,8 +1895,8 @@ export default function Admin() {
             </button>
 
             <div style={{ fontSize: 13, color: '#5A6069', margin: '10px 0', lineHeight: 1.6 }}>
-              最高单人 <b style={{ color: '#C2410C' }}>{rewardMaxSingle}</b> 分 · 全部发放合计{' '}
-              <b style={{ color: '#C2410C' }}>{rewardTotal}</b> 分
+              最高单人 <b style={{ color: '#FF6B35' }}>{rewardMaxSingle}</b> 分 · 全部发放合计{' '}
+              <b style={{ color: '#FF6B35' }}>{rewardTotal}</b> 分
             </div>
 
             <button className="btn btn-success" disabled={gameBusy} onClick={handleCreateGame}>
@@ -1986,7 +1986,7 @@ export default function Admin() {
                   style={{
                     padding: 10,
                     fontSize: 13,
-                    background: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#C2410C' : '#f3f3f5',
+                    background: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
                     color: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#fff' : '#333'
                   }}
                 >{o.label}</button>
@@ -2003,7 +2003,7 @@ export default function Admin() {
                   style={{
                     padding: 10,
                     fontSize: 13,
-                    background: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#C2410C' : '#f3f3f5',
+                    background: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
                     color: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#fff' : '#333'
                   }}
                 >{o.label}</button>
@@ -2033,7 +2033,7 @@ export default function Admin() {
                   style={{
                     padding: 12,
                     fontSize: 14,
-                    background: danmakuMode === key ? '#C2410C' : '#f3f3f5',
+                    background: danmakuMode === key ? '#FF6B35' : '#f3f3f5',
                     color: danmakuMode === key ? '#fff' : '#333'
                   }}
                 >
@@ -2082,7 +2082,7 @@ export default function Admin() {
                 <div className="list-item" key={m.id} style={{ alignItems: 'flex-start' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, lineHeight: 1.5 }}>
-                      <span style={{ color: '#C2410C', fontWeight: 600 }}>{m.name}</span>
+                      <span style={{ color: '#FF6B35', fontWeight: 600 }}>{m.name}</span>
                       <span style={{ color: '#333' }}>：{m.content}</span>
                       {m.is_highlight && (
                         <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#B26A00', background: '#FFF3E0', borderRadius: 999, padding: '1px 6px' }}>官方</span>
@@ -2205,7 +2205,7 @@ export default function Admin() {
                 style={{
                   flex: 1,
                   padding: 10,
-                  background: '#C2410C',
+                  background: '#FF6B35',
                   color: 'white',
                   borderRadius: 8,
                   textAlign: 'center',
@@ -2397,7 +2397,7 @@ function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
             width: 'auto',
             padding: compact ? '5px 12px' : '9px 18px',
             fontSize: compact ? 12 : 14,
-            background: mode === o.key ? '#C2410C' : '#f0f0f0',
+            background: mode === o.key ? '#FF6B35' : '#f0f0f0',
             color: mode === o.key ? 'white' : '#333',
             borderRadius: 999,
             fontWeight: 600,
