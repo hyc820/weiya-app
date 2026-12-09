@@ -1236,7 +1236,7 @@ export default function Admin() {
                 </div>
                 <button
                   className="btn btn-primary"
-                  style={{ flex: '0 0 auto', padding: '0 22px', whiteSpace: 'nowrap' }}
+                  style={{ width: 'auto', flex: '0 0 auto', padding: '0 22px', whiteSpace: 'nowrap' }}
                   onClick={handleSaveBidStep}
                 >
                   保存
