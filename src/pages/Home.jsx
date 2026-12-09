@@ -56,7 +56,7 @@ export default function Home() {
       </div>
 
       {/* 员工信息卡片 */}
-      <div className="card" style={{ background: 'linear-gradient(135deg, #FF6B35, #FF8F5E)', color: 'white', border: 'none' }}>
+      <div className="card" style={{ background: 'linear-gradient(135deg, #c2410c, #9c3408)', color: 'white', border: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ fontSize: 40, marginRight: 12 }}>👤</div>
           <div>

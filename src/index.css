@@ -12,7 +12,7 @@
   --text-2: #5a6069;
   --text-3: #6b7280;
   --brand: #ff6b35;
-  --brand-text: #FF6B35;
+  --brand-text: #c2410c;
   --success: #0f7b5f;
   --warning: #8a5a00;
   --danger: #c62828;
@@ -53,7 +53,7 @@ body {
 
 /* 顶部导航栏 */
 .navbar {
-  background: linear-gradient(135deg, #FF6B35, #FF8F5E);
+  background: linear-gradient(135deg, #c2410c, #9c3408);
   color: white;
   padding: 16px 20px;
   display: flex;
@@ -100,7 +100,7 @@ body {
   opacity: 0.8;
 }
 .btn-primary {
-  background: #FF6B35;
+  background: #c2410c;
   color: white;
 }
 .btn-secondary {

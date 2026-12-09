@@ -185,7 +185,7 @@ export default function Bid() {
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <div>
             <div style={{ color: '#6B7280', fontSize: 13 }}>起标积分</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#FF6B35' }}>{item.base_points}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#C2410C' }}>{item.base_points}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ color: '#6B7280', fontSize: 13 }}>结束时间</div>
@@ -252,7 +252,7 @@ export default function Bid() {
               />
               {existingBid && (
                 <p style={{ marginTop: 8, fontSize: 13, color: '#5A6069' }}>
-                  您当前出价：<b style={{ color: '#FF6B35' }}>{existingBid.bid_points}</b> 分
+                  您当前出价：<b style={{ color: '#C2410C' }}>{existingBid.bid_points}</b> 分
                   （新出价必须高于此金额）
                 </p>
               )}
@@ -315,7 +315,7 @@ export default function Bid() {
                 <div style={{ display: 'flex', textAlign: 'center' }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, color: '#6B7280' }}>试拍最高价</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, color: '#FF6B35', marginTop: 2 }}>
+                    <div style={{ fontSize: 26, fontWeight: 700, color: '#C2410C', marginTop: 2 }}>
                       {detail?.highest_bid ?? '-'}
                     </div>
                   </div>
@@ -346,7 +346,7 @@ export default function Bid() {
                           </div>
                         )}
                       </div>
-                      <span style={{ fontSize: 20, fontWeight: 700, color: '#FF6B35' }}>
+                      <span style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
                         {winner.win_points} 分
                       </span>
                     </div>
@@ -380,7 +380,7 @@ export default function Bid() {
                               </div>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 17, fontWeight: 700, color: '#FF6B35' }}>
+                              <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
                                 {b.bid_points} 分
                               </div>
                               {highestBidders.length > 1 && (
@@ -445,7 +445,7 @@ function BidDetail({ detail, title, showSummary = true }) {
         <div style={{ display: 'flex', textAlign: 'center', marginBottom: 12 }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, color: '#6B7280' }}>最高价</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: '#FF6B35' }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
               {highest ?? '-'}
             </div>
           </div>

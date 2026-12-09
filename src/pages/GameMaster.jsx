@@ -240,7 +240,7 @@ export default function GameMaster() {
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <div>
                 <div style={{ fontSize: 13, color: '#6B7280' }}>目前积分</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#FF6B35' }}>{target.current_points}</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#C2410C' }}>{target.current_points}</div>
               </div>
               <div>
                 <div style={{ fontSize: 13, color: '#6B7280' }}>可用积分</div>
