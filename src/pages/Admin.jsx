@@ -1389,8 +1389,9 @@ export default function Admin() {
           <div style={{ margin: '0 12px 8px', fontSize: 13, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
             大屏拍卖只显示标记为「🖥️ 大屏当前」的拍品。多件同时进行中时，点「设为大屏当前」切换。
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', alignItems: 'start', gap: 12, padding: '0 12px 12px' }}>
           {items.map((item) => (
-            <div className="card" key={item.id}>
+            <div className="card" key={item.id} style={{ margin: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -1461,6 +1462,7 @@ export default function Admin() {
               >删除商品</button>
             </div>
           ))}
+          </div>
         </>
       )}
 
