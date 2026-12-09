@@ -137,6 +137,8 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 实测（2026-12-08）：CloudBase 与 GitHub Pages 均已更新到照片墙版本（CloudBase `index-CERCT_P5.js` / GitHub `index-BSf_kt-4.js`），`DISPLAY01` 登录后两个入口的 `/display` 底部都能看到「照片墙」按钮。
 
+实测（2026-12-09）：两站同步更新到弹幕版本（CloudBase `index-BKtCYRKt.js` / GitHub `index-xf996IX1.js`），`/danmaku`、`/display`、`/admin` 子路由均正常返回 200。
+
 注意：切换域名后员工需要重新输入一次工号（无密码）；建议海报和大屏待机页同时展示主备两个入口二维码。
 
 ## 现场使用
@@ -333,7 +335,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - 部署方式：腾讯云 CloudBase 静态托管；已接入 CLI，`tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4` 一条命令覆盖根目录（也可在控制台手动上传）
 - 备用入口：https://hyc820.github.io/weiya-app/ （GitHub Pages，仓库 `main` 分支 `/docs`，连接同一个 Supabase）
 - 实测（2026-12-07，上海网络，各 6 次）：CloudBase 首页首字节 200~429 ms、主包 557 KB 稳定 203~357 ms；GitHub Pages 首字节 399 ms~9.7 s、主包 6 次中 1 次失败且多次下载不完整，故主备互换
-- 两个入口构建产物同源同版本（CloudBase `index-CERCT_P5.js` / GitHub `index-BSf_kt-4.js`），切换仅需重新输入工号
+- 两个入口构建产物同源同版本（CloudBase `index-BKtCYRKt.js` / GitHub `index-xf996IX1.js`），切换仅需重新输入工号
 - 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
 - 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录，CloudBase 为左主入口）
 - 当前规则：签到奖励 +200；出价台阶 10（后台可改 0 或 50）；预算上限 50,000
@@ -352,7 +354,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 | `v1.2-features-20261205`（tag） | 积分预算、试拍、展示账号、闯关 2 次、等待人数、列表倒序、移除员工排行榜 |
 | `v1.3-display-20261205`（tag） | 展示大屏改为单画面（待机/游戏/拍卖），后台遥控 + 结标停留 |
 | `v1.4-auction-step-20261207`（tag） | 正式测试前收尾：报到 200、出价台阶、数钱 0 点击、重置修复（`4e9556f`） |
-| 当前 main（2026-12-09 弹幕版本） | 新增现场弹幕（员工端 `/danmaku`、大屏四种模式、后台弹幕管理）；含 12-08 照片墙及此前全部功能 |
+| 当前 main（`8a587d2`，2026-12-09 弹幕版本） | 新增现场弹幕（员工端 `/danmaku`、大屏四种模式、后台弹幕管理）；含 12-08 照片墙及此前全部功能 |
 
 回滚方式（不 force push）：
 
