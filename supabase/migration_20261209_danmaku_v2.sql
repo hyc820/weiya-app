@@ -211,7 +211,8 @@ BEGIN
         FROM public.danmaku t
         WHERE (p_after_id IS NULL OR t.id > p_after_id)
           AND (
-              COALESCE(v_words, '') = ''
+              t.is_highlight
+              OR COALESCE(v_words, '') = ''
               OR NOT EXISTS (
                   SELECT 1
                   FROM unnest(regexp_split_to_array(v_words, '[,，\n\r]+')) AS w

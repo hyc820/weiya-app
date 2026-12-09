@@ -225,6 +225,20 @@ export default function Danmaku() {
           word-break: break-word;
           white-space: pre-wrap;
         }
+        .dm-msg.highlight {
+          background: linear-gradient(135deg, rgba(255,209,102,.95), rgba(255,143,31,.9));
+          border-color: rgba(255,255,255,.4);
+        }
+        .dm-msg.highlight .dm-name {
+          color: #7A2E00;
+        }
+        .dm-msg.highlight .dm-text {
+          color: #3A1600;
+        }
+        .dm-flag {
+          flex-shrink: 0;
+          font-size: 13px;
+        }
         .dm-empty {
           margin: auto;
           text-align: center;
@@ -315,7 +329,8 @@ export default function Danmaku() {
           </div>
         ) : (
           messages.map((m) => (
-            <div className="dm-msg" key={m.id}>
+            <div className={`dm-msg${m.is_highlight ? ' highlight' : ''}`} key={m.id}>
+              {m.is_highlight && <span className="dm-flag">📢</span>}
               <span className="dm-name">{m.name}：</span>
               <span className="dm-text">{m.content}</span>
             </div>
