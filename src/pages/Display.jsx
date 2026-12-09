@@ -782,7 +782,7 @@ function AuctionScene({ auction, remaining }) {
   if (auction.mode === 'settled') {
     return (
       <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4 }}>
+        <div style={{ fontSize: 'clamp(16px,1.4vw,26px)', color: 'rgba(255,255,255,.62)', letterSpacing: 3 }}>
           本件拍品
         </div>
         <div style={{ fontSize: 'clamp(26px,3.2vw,58px)', fontWeight: 900, marginTop: 6 }}>
@@ -803,7 +803,7 @@ function AuctionScene({ auction, remaining }) {
           </>
         ) : auction.winner ? (
           <>
-            <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.45)', letterSpacing: 4, marginTop: '3vh' }}>
+            <div style={{ fontSize: 'clamp(16px,1.4vw,26px)', color: 'rgba(255,255,255,.62)', letterSpacing: 3, marginTop: '3vh' }}>
               得 标 者
             </div>
             <div style={{ fontSize: 'clamp(46px,6vw,110px)', fontWeight: 900, color: '#FFD166', lineHeight: 1.1, animation: 'dp-pop .6s ease-out' }}>
