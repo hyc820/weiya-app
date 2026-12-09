@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
@@ -62,6 +62,7 @@ function parseEmployeeCsv(text) {
 export default function Admin() {
   const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [tab, setTab] = useState(null)
   const [employees, setEmployees] = useState([])
   const [items, setItems] = useState([])
@@ -195,6 +196,13 @@ export default function Admin() {
     if (key === 'money') loadGameAdmin()
     if (key === 'tools') loadResetPreview()
   }
+
+  // 从商品详情返回时，按 URL 参数恢复到对应页签
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tab')
+    if (t && TABS.some((x) => x.key === t)) openTab(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const showMsg = (msg) => {
     setMessage(msg)
@@ -1444,7 +1452,7 @@ export default function Admin() {
               <button
                 className="btn btn-outline"
                 style={{ marginTop: 8 }}
-                onClick={() => navigate(`/bid?id=${item.id}`)}
+                onClick={() => navigate(`/bid?id=${item.id}`, { state: { from: '/admin?tab=items' } })}
               >查看出价详情</button>
               <button
                 className="btn btn-outline"

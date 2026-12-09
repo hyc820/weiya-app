@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
@@ -12,6 +12,7 @@ export default function Bid() {
   const [searchParams] = useSearchParams()
   const itemId = searchParams.get('id') || pathItemId
   const navigate = useNavigate()
+  const location = useLocation()
   const { employee, refreshEmployee } = useAuth()
   const [item, setItem] = useState(null)
   const [bid, setBid] = useState('')
@@ -162,7 +163,7 @@ export default function Bid() {
   return (
     <div className="app-container">
       <div className="navbar">
-        <button className="back-btn" onClick={() => navigate('/auction')}>←</button>
+        <button className="back-btn" onClick={() => navigate(location.state?.from || '/auction')}>←</button>
         <span className="title">竞标</span>
         <span></span>
       </div>
