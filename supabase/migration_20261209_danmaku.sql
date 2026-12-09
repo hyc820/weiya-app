@@ -193,7 +193,7 @@ RETURNS TABLE (
 DECLARE
     v_role TEXT;
 BEGIN
-    SELECT role INTO v_role FROM public.employees WHERE id = p_operator_id;
+    SELECT e.role INTO v_role FROM public.employees e WHERE e.id = p_operator_id;
     IF COALESCE(v_role, '') <> 'admin' THEN
         RAISE EXCEPTION '只有管理员可以查看弹幕列表';
     END IF;
