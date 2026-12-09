@@ -46,6 +46,7 @@ export default function Display() {
   const offsetRef = useRef(0)
   const hideTimerRef = useRef(null)
   const danmakuAfterRef = useRef(null)
+  const danmakuVersionRef = useRef(null)
 
   // 轮询现场数据与大屏模式
   useEffect(() => {
@@ -57,10 +58,11 @@ export default function Display() {
         await db.autoSettleExpiredAuctions().catch(() => {})
 
         const s = await db.getCurrentGameSession()
-        const [a, m, dm] = await Promise.all([
+        const [a, m, dm, dv] = await Promise.all([
           db.getDisplayAuction(),
           db.getDisplayMode(),
-          db.getDanmakuMode().catch(() => 'off')
+          db.getDanmakuMode().catch(() => 'off'),
+          db.getDanmakuVersion().catch(() => null)
         ])
         if (cancelled) return
 
@@ -68,6 +70,21 @@ export default function Display() {
         setAuction(a || { mode: 'none' })
         setMode(m)
         setDanmakuMode(dm)
+
+        // 敏感词库变更：重新拉取公开弹幕，正在飘屏的命中项立即移除
+        if (danmakuVersionRef.current !== null && dv !== danmakuVersionRef.current) {
+          danmakuAfterRef.current = null
+          try {
+            const rows = await db.getDanmaku(null, 50)
+            if (!cancelled) {
+              setDanmakuList(rows)
+              danmakuAfterRef.current = rows.length ? Number(rows[rows.length - 1].id) : null
+            }
+          } catch {
+            // 网络抖动时保留上一帧
+          }
+        }
+        danmakuVersionRef.current = dv
 
         if (s) {
           offsetRef.current = new Date(s.server_now).getTime() - Date.now()

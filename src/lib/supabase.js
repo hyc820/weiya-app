@@ -513,6 +513,13 @@ export const db = {
     return ['off', 'top', 'bottom', 'full'].includes(data) ? data : 'off'
   },
 
+  // 敏感词库版本号（词库保存时间），用于大屏/员工端发现变更后重新过滤
+  getDanmakuVersion: async () => {
+    const { data, error } = await supabase.rpc('get_danmaku_version')
+    if (error) throw error
+    return data || ''
+  },
+
   // 切换大屏弹幕模式（管理员或展示账号）
   setDanmakuMode: async (operatorId, mode) => {
     const { data, error } = await supabase.rpc('set_danmaku_mode', {

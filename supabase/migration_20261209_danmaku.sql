@@ -51,6 +51,14 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public;
 
+-- 敏感词库版本号（保存时间），用于大屏实时移除命中弹幕
+CREATE OR REPLACE FUNCTION public.get_danmaku_version()
+RETURNS TEXT AS $$
+    SELECT COALESCE(updated_at::text, '')
+    FROM public.app_settings
+    WHERE key = 'danmaku_blocked_words';
+$$ LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public;
+
 -- 切换大屏弹幕模式（管理员或展示账号）
 CREATE OR REPLACE FUNCTION public.set_danmaku_mode(
     p_mode TEXT,

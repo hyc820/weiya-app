@@ -137,7 +137,7 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 实测（2026-12-08）：CloudBase 与 GitHub Pages 均已更新到照片墙版本（CloudBase `index-CERCT_P5.js` / GitHub `index-BSf_kt-4.js`），`DISPLAY01` 登录后两个入口的 `/display` 底部都能看到「照片墙」按钮。
 
-实测（2026-12-09）：两站同步更新到弹幕版本（CloudBase `index-BKtCYRKt.js` / GitHub `index-xf996IX1.js`），`/danmaku`、`/display`、`/admin` 子路由均正常返回 200。
+实测（2026-12-09）：两站同步更新到弹幕版本（CloudBase `index-Bd4wTOEs.js` / GitHub `index-Dn22dpJt.js`），`/danmaku`、`/display`、`/admin` 子路由均正常返回 200。
 
 注意：切换域名后员工需要重新输入一次工号（无密码）；建议海报和大屏待机页同时展示主备两个入口二维码。
 
@@ -325,6 +325,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - 员工端：首页「💬 现场弹幕」或直接访问 `/danmaku`，实时列表 + 输入框，实名显示「张三：内容」
 - 规则：单条最多 **50 字**；同一员工 **3 秒**内限发 1 条；服务端敏感词过滤；不内置表情面板，手机系统输入法的任意 emoji 均可发送
 - 敏感词：发送时拦截；保存词库后，命中词库的历史弹幕也会从大屏和员工端隐藏（后台仍保留记录，可手动删除；移除该词后恢复可见）
+- 实时过滤：保存词库后，大屏和员工端正在展示的命中弹幕会在约 1.5 秒内自动移除，其余弹幕继续滚动、不打断
 - 大屏：`/display` 所有画面（待机/游戏/拍卖/照片墙）都可叠加弹幕，模式为 **关闭 / 顶部 / 底部 / 全屏**
 - 切换：大屏底部「弹幕」按钮循环切换；管理员后台「💬 弹幕管理」可切模式、查看最近 200 条、删单条、清空全部、维护敏感词库
 - 重置：活动数据重置时会一并清空弹幕，并把弹幕模式恢复为关闭
@@ -336,7 +337,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - 部署方式：腾讯云 CloudBase 静态托管；已接入 CLI，`tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4` 一条命令覆盖根目录（也可在控制台手动上传）
 - 备用入口：https://hyc820.github.io/weiya-app/ （GitHub Pages，仓库 `main` 分支 `/docs`，连接同一个 Supabase）
 - 实测（2026-12-07，上海网络，各 6 次）：CloudBase 首页首字节 200~429 ms、主包 557 KB 稳定 203~357 ms；GitHub Pages 首字节 399 ms~9.7 s、主包 6 次中 1 次失败且多次下载不完整，故主备互换
-- 两个入口构建产物同源同版本（CloudBase `index-BKtCYRKt.js` / GitHub `index-xf996IX1.js`），切换仅需重新输入工号
+- 两个入口构建产物同源同版本（CloudBase `index-Bd4wTOEs.js` / GitHub `index-Dn22dpJt.js`），切换仅需重新输入工号
 - 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
 - 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录，CloudBase 为左主入口）
 - 当前规则：签到奖励 +200；出价台阶 10（后台可改 0 或 50）；预算上限 50,000

@@ -27,6 +27,7 @@ export default function Danmaku() {
   const afterRef = useRef(null)
   const listRef = useRef(null)
   const atBottomRef = useRef(true)
+  const versionRef = useRef(null)
 
   // 2 秒轮询增量弹幕 + 5 秒同步大屏模式
   useEffect(() => {
@@ -49,8 +50,21 @@ export default function Danmaku() {
 
     const loadMode = async () => {
       try {
-        const m = await db.getDanmakuMode()
-        if (!cancelled) setMode(m)
+        const [m, v] = await Promise.all([
+          db.getDanmakuMode(),
+          db.getDanmakuVersion().catch(() => null)
+        ])
+        if (cancelled) return
+        setMode(m)
+
+        // 敏感词库变更：重新拉取列表，命中项立即隐藏
+        if (versionRef.current !== null && v !== versionRef.current) {
+          const rows = await db.getDanmaku(null, 50)
+          if (cancelled) return
+          afterRef.current = rows.length ? Number(rows[rows.length - 1].id) : null
+          setMessages(rows)
+        }
+        versionRef.current = v
       } catch {
         // 忽略
       }
