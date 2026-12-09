@@ -45,13 +45,13 @@ export default function Game() {
             <div className="list-item" key={game.name}>
               <div>
                 <div style={{ fontWeight: 500 }}>{game.name}</div>
-                <div style={{ fontSize: 13, color: '#6B7280' }}>
+                <div style={{ fontSize: 12, color: '#999' }}>
                   积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')}
                 </div>
               </div>
               <span
                 className={`badge ${done ? 'badge-settled' : played === 1 ? 'badge-active' : 'badge-pending'}`}
-                style={done ? { background: '#e8e8e8', color: '#6B7280' } : undefined}
+                style={done ? { background: '#e8e8e8', color: '#999' } : undefined}
               >
                 {done ? '2/2 已完成' : played === 1 ? '1/2 还可参加 1 次' : '0/2 未参加'}
               </span>
@@ -70,7 +70,7 @@ export default function Game() {
                 ? `🎉 已通关全部 ${GAMES.length} 个游戏，额外获得 ${GAME_COMPLETION_BONUS} 分通关奖励`
                 : `🏁 已通关 ${completed}/${GAMES.length} 个游戏`}
             </div>
-            <div style={{ fontSize: 13, color: '#777', lineHeight: 1.6 }}>
+            <div style={{ fontSize: 12, color: '#777', lineHeight: 1.6 }}>
               {allDone
                 ? '已计入当前积分。'
                 : `6 个游戏都完成 2 次后，额外获得 ${GAME_COMPLETION_BONUS} 分通关奖励。`}
@@ -80,7 +80,7 @@ export default function Game() {
       })()}
 
       <div className="card" style={{ background: '#FFF8E1' }}>
-        <p style={{ fontSize: 13, color: '#5A6069' }}>
+        <p style={{ fontSize: 13, color: '#666' }}>
           💡 请到各游戏摊位，由关主扫描您的工号二维码加分。每个游戏最多参加 2 次。
         </p>
       </div>

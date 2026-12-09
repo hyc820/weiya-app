@@ -55,14 +55,14 @@ export default function Winners() {
                 <div>
                   <div style={{ fontWeight: 600, fontSize: 16 }}>{w.item?.item_name || '未知商品'}</div>
                   <div style={{ fontSize: 14, marginTop: 4 }}>
-                    <span style={{ color: '#C2410C', fontWeight: 600 }}>
+                    <span style={{ color: '#FF6B35', fontWeight: 600 }}>
                       {w.employees?.name || '未知'}
                     </span>
-                    <span style={{ color: '#6B7280', fontSize: 13, marginLeft: 6 }}>
+                    <span style={{ color: '#999', fontSize: 12, marginLeft: 6 }}>
                       {w.employees?.department} · {w.employees?.employee_no}
                     </span>
                   </div>
-                  <div style={{ color: '#5A6069', fontSize: 13, marginTop: 4 }}>得标积分：{w.win_points}</div>
+                  <div style={{ color: '#666', fontSize: 13, marginTop: 4 }}>得标积分：{w.win_points}</div>
                 </div>
                 <span className={`badge ${isMe ? 'badge-active' : 'badge-settled'}`}>
                   {isMe ? '🏆 我得标了！' : '已结束'}

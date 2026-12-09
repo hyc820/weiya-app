@@ -56,7 +56,7 @@ export default function Home() {
       </div>
 
       {/* 员工信息卡片 */}
-      <div className="card" style={{ background: 'linear-gradient(135deg, #c2410c, #9c3408)', color: 'white', border: 'none' }}>
+      <div className="card" style={{ background: 'linear-gradient(135deg, #FF6B35, #FF8F5E)', color: 'white' }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ fontSize: 40, marginRight: 12 }}>👤</div>
           <div>
@@ -74,11 +74,11 @@ export default function Home() {
 
         <div style={{ display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
           <div>
-            <div style={{ fontSize: 13, opacity: 0.8 }}>目前积分</div>
+            <div style={{ fontSize: 12, opacity: 0.8 }}>目前积分</div>
             <div style={{ fontSize: 32, fontWeight: 700 }}>{employee?.current_points || 0}</div>
           </div>
           <div>
-            <div style={{ fontSize: 13, opacity: 0.8 }}>可用积分</div>
+            <div style={{ fontSize: 12, opacity: 0.8 }}>可用积分</div>
             <div style={{ fontSize: 32, fontWeight: 700 }}>
               {(employee?.current_points || 0) - (employee?.locked_points || 0)}
             </div>
@@ -181,7 +181,7 @@ export default function Home() {
           {announcements.map((a) => (
             <div key={a.id} style={{ padding: '10px 0', borderBottom: '1px solid #f0f0f0' }}>
               <div style={{ fontWeight: 600, marginBottom: 4 }}>{a.title}</div>
-              <div style={{ color: '#5A6069', fontSize: 14, whiteSpace: 'pre-line' }}>{a.content}</div>
+              <div style={{ color: '#666', fontSize: 14, whiteSpace: 'pre-line' }}>{a.content}</div>
             </div>
           ))}
         </div>
