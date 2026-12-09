@@ -789,7 +789,7 @@ function AuctionScene({ auction, remaining }) {
       <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
         <div style={{ fontSize: 'clamp(50px,7vw,100px)', marginBottom: 16 }}>🔨</div>
         <div style={{ fontSize: 'clamp(18px,1.8vw,32px)', color: 'rgba(255,255,255,.72)' }}>
-          等待主持人上架拍品
+          等待上架拍品
         </div>
       </div>
     )
