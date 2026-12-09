@@ -1202,7 +1202,7 @@ export default function Admin() {
               <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 10px' }}>
                 设置后每次出价必须是该数字的整数倍（如 10 → 50、60、70）；填 0 表示自由加价。
               </p>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <input
                   className="input"
                   type="number"
@@ -1211,11 +1211,11 @@ export default function Admin() {
                   value={bidStepInput}
                   onChange={(e) => setBidStepInput(e.target.value)}
                   placeholder="例如 10"
-                  style={{ marginBottom: 0 }}
+                  style={{ width: 120, flex: '0 0 auto', marginBottom: 0 }}
                 />
                 <button
                   className="btn btn-primary"
-                  style={{ width: 'auto', padding: '0 16px' }}
+                  style={{ width: 'auto', flex: '0 0 auto', padding: '0 20px', whiteSpace: 'nowrap' }}
                   onClick={handleSaveBidStep}
                 >
                   保存
