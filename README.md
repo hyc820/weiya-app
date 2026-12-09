@@ -135,7 +135,7 @@ git add docs && git commit -m "build: 发布新版本" && git push
 
 实测（2026-12-07）：根路径与 `/login`、`/display`、`/admin` 等子路由均正常返回，`DISPLAY01` 登录后大屏实时数据正常，说明子路由回退与数据库连接均已生效。若子路由返回 404，先检查是否误填了构建命令导致产物未完整上传到根目录。
 
-实测（2026-12-08）：CloudBase 与 GitHub Pages 均已更新到照片墙版本（CloudBase `index-CERCT_P5.js` / GitHub `index-BSf_kt-4.js`），`DISPLAY01` 登录后两个入口的 `/display` 底部都能看到「照片墙」按钮。
+实测（2026-12-09）：CloudBase 与 GitHub Pages 均已更新到照片墙记忆版本（CloudBase `index-BJI1Onv8.js` / GitHub `index-Cg3yjHwC.js`），`DISPLAY01` 登录后两个入口的 `/display` 底部都能看到「照片墙」按钮。
 
 实测（2026-12-09）：两站同步更新到弹幕增强版（CloudBase `index-CuWLYFxz.js` / GitHub `index-BLB1V0QC.js`），`/danmaku`、`/display`、`/admin` 子路由均正常返回 200。
 
@@ -314,7 +314,8 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 
 - 数据库：`supabase/migration_20261208_photo_wall_mode.sql`（已在 Supabase SQL Editor 执行），`get_display_mode` / `set_display_mode` 白名单加入 `photos`
 - 大屏：`/display` 新增第 4 个画面「照片墙」，底部控制条、快捷键 `3`、管理员「🖥️ 大屏遥控」均可切换
-- 照片来源：只在大屏那台电脑本地读取，不上传、不复制、不批量处理；首次点「选择文件夹」，刷新或重启浏览器后需重选
+- 照片来源：只在大屏那台电脑本地读取，不上传、不复制、不批量处理；首次点「选择文件夹」
+- 文件夹记忆：选中的文件夹保存在本机 IndexedDB，切换到其他画面再回来会自动恢复；刷新浏览器后如权限失效，点一次「继续使用上次文件夹」即可，只有主动换文件夹才需要重新选择
 - 性能：逐张按需解码到显示尺寸，LRU 缓存 + 最多 3 张并发解码，支持 1000 张原图；建议使用 Chrome/Edge
 - 格式：JPG / PNG / WebP / GIF / BMP；HEIC（iPhone 默认格式）不支持
 - 参数：速度、半径、比例、俯仰、每圈、层数、间隙可在照片墙左上角面板调整；设置面板无操作 3 秒后自动隐藏
@@ -341,7 +342,7 @@ A: 管理员登录 → 后台 → 商品管理 → 新增商品，可同时上�
 - 部署方式：腾讯云 CloudBase 静态托管；已接入 CLI，`tcb hosting deploy dist -e weiya-d6gqbdwrh865ec4b4` 一条命令覆盖根目录（也可在控制台手动上传）
 - 备用入口：https://hyc820.github.io/weiya-app/ （GitHub Pages，仓库 `main` 分支 `/docs`，连接同一个 Supabase）
 - 实测（2026-12-07，上海网络，各 6 次）：CloudBase 首页首字节 200~429 ms、主包 557 KB 稳定 203~357 ms；GitHub Pages 首字节 399 ms~9.7 s、主包 6 次中 1 次失败且多次下载不完整，故主备互换
-- 两个入口构建产物同源同版本（CloudBase `index-CuWLYFxz.js` / GitHub `index-BLB1V0QC.js`），切换仅需重新输入工号
+- 两个入口构建产物同源同版本（CloudBase `index-BJI1Onv8.js` / GitHub `index-Cg3yjHwC.js`），切换仅需重新输入工号
 - 已弃用：Cloudflare Workers（国内网络无法访问）、Netlify（账号被封）
 - 主备双二维码：`尾牙平台-主备双二维码.png`（仓库根目录，CloudBase 为左主入口）
 - 当前规则：签到奖励 +200；出价台阶 10（后台可改 0 或 50）；预算上限 50,000

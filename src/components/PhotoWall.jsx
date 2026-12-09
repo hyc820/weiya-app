@@ -80,6 +80,54 @@ async function collectHandles(dir, out, prefix) {
   }
 }
 
+// 把选中的文件夹句柄存到 IndexedDB，切换大屏画面后可以自动恢复
+const PHOTO_DIR_DB = 'weiya-photowall'
+const PHOTO_DIR_STORE = 'handles'
+
+function openPhotoDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(PHOTO_DIR_DB, 1)
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(PHOTO_DIR_STORE)) {
+        req.result.createObjectStore(PHOTO_DIR_STORE)
+      }
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+async function savePhotoDirHandle(handle) {
+  try {
+    const db = await openPhotoDb()
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(PHOTO_DIR_STORE, 'readwrite')
+      tx.objectStore(PHOTO_DIR_STORE).put(handle, 'lastDir')
+      tx.oncomplete = resolve
+      tx.onerror = () => reject(tx.error)
+    })
+    db.close()
+  } catch {
+    // 不支持持久化时忽略，退回手动选择
+  }
+}
+
+async function loadPhotoDirHandle() {
+  try {
+    const db = await openPhotoDb()
+    const handle = await new Promise((resolve, reject) => {
+      const tx = db.transaction(PHOTO_DIR_STORE, 'readonly')
+      const req = tx.objectStore(PHOTO_DIR_STORE).get('lastDir')
+      req.onsuccess = () => resolve(req.result || null)
+      req.onerror = () => reject(req.error)
+    })
+    db.close()
+    return handle
+  } catch {
+    return null
+  }
+}
+
 const primaryBtn = {
   background: '#FFD166',
   border: '1px solid #FFD166',
@@ -134,6 +182,7 @@ export default function PhotoWall() {
   const [photoCount, setPhotoCount] = useState(0)
   const [showSettings, setShowSettings] = useState(true)
   const [panelVisible, setPanelVisible] = useState(true)
+  const [pendingDir, setPendingDir] = useState(null)
 
   useEffect(() => {
     const bump = () => {
@@ -484,6 +533,39 @@ export default function PhotoWall() {
     }
   }, [])
 
+  // 切换大屏画面后自动恢复上次选择的文件夹（同一页面会话内通常无需再授权）
+  useEffect(() => {
+    let cancelled = false
+    const restore = async () => {
+      const handle = await loadPhotoDirHandle()
+      if (!handle || cancelled) return
+      try {
+        const perm = await handle.queryPermission?.({ mode: 'read' })
+        if (cancelled) return
+        if (perm !== 'granted') {
+          setPendingDir(handle)
+          setStatus('上次的文件夹需要重新授权，点击「继续使用上次文件夹」')
+          return
+        }
+        const arr = []
+        await collectHandles(handle, arr, '')
+        if (cancelled) return
+        arr.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
+        if (!arr.length) {
+          setStatus('上次的文件夹里没有支持的图片')
+          return
+        }
+        applyEntries(arr)
+      } catch {
+        if (!cancelled) setStatus('恢复上次文件夹失败，请重新选择')
+      }
+    }
+    restore()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const applyEntries = (arr) => {
     if (!engineRef.current) return
     engineRef.current.setEntries(arr)
@@ -504,6 +586,19 @@ export default function PhotoWall() {
     applyEntries(arr)
   }
 
+  const loadFromDir = async (dir) => {
+    const arr = []
+    await collectHandles(dir, arr, '')
+    arr.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
+    if (!arr.length) {
+      setStatus('这个文件夹里没有支持的图片')
+      return false
+    }
+    applyEntries(arr)
+    setPendingDir(null)
+    return true
+  }
+
   const chooseFolder = async () => {
     if (!('showDirectoryPicker' in window)) {
       dirInputRef.current && dirInputRef.current.click()
@@ -511,16 +606,24 @@ export default function PhotoWall() {
     }
     try {
       const dir = await window.showDirectoryPicker({ mode: 'read' })
-      const arr = []
-      await collectHandles(dir, arr, '')
-      arr.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
-      if (!arr.length) {
-        setStatus('这个文件夹里没有支持的图片')
-        return
-      }
-      applyEntries(arr)
+      const ok = await loadFromDir(dir)
+      if (ok) savePhotoDirHandle(dir)
     } catch (e) {
       if (e && e.name !== 'AbortError') setStatus('读取文件夹失败：' + (e.message || e))
+    }
+  }
+
+  const resumeLastDir = async () => {
+    if (!pendingDir) return
+    try {
+      const perm = await pendingDir.requestPermission?.({ mode: 'read' })
+      if (perm !== 'granted') {
+        setStatus('未授权，无法读取上次的文件夹')
+        return
+      }
+      await loadFromDir(pendingDir)
+    } catch (e) {
+      setStatus('读取上次文件夹失败：' + (e.message || e))
     }
   }
 
@@ -568,8 +671,9 @@ export default function PhotoWall() {
             <br />
             照片只在本机读取，不上传服务器
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={chooseFolder} style={primaryBtn}>选择文件夹</button>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {pendingDir && <button onClick={resumeLastDir} style={primaryBtn}>继续使用上次文件夹</button>}
+            <button onClick={chooseFolder} style={pendingDir ? ghostBtn : primaryBtn}>选择文件夹</button>
             <button onClick={() => fileInputRef.current && fileInputRef.current.click()} style={ghostBtn}>选择照片</button>
           </div>
         </div>
