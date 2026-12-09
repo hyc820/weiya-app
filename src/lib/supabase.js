@@ -446,6 +446,15 @@ export const db = {
     return data
   },
 
+  // 清除大屏当前拍品，回到等待上架（管理员）
+  clearDisplayItem: async (operatorId) => {
+    const { data, error } = await supabase.rpc('clear_display_item', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
   // 积分预算统计（管理员）
   getPointsBudgetStats: async (operatorId) => {
     const { data, error } = await supabase.rpc('get_points_budget_stats', {

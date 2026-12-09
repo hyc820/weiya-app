@@ -772,6 +772,25 @@ export default function Admin() {
     }
   }
 
+  const handleClearDisplayItem = async () => {
+    try {
+      const msg = await db.clearDisplayItem(employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleChangeDisplayItem = async (itemId) => {
+    if (!itemId) {
+      await handleClearDisplayItem()
+      return
+    }
+    const item = items.find((i) => i.id === itemId)
+    if (item) await handleSetDisplayItem(item)
+  }
+
   // 盲盒随时改为公开拍品（显示真实名称与图片）
   const handleRevealItem = async (item) => {
     if (!confirm(`确认把「盲盒${item.blind_no}」改为公开拍品？\n公开后大屏和员工端会立即显示真实名称、图片与描述，不能改回盲盒。`)) return
@@ -1198,34 +1217,53 @@ export default function Admin() {
             )}
 
             <div className="card" style={{ marginTop: 12 }}>
-              <div style={{ fontWeight: 600 }}>出价台阶</div>
-              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 10px' }}>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>出价台阶</div>
+              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 14px', lineHeight: 1.6 }}>
                 设置后每次出价必须是该数字的整数倍（如 10 → 50、60、70）；填 0 表示自由加价。
               </p>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <input
-                  className="input"
-                  type="number"
-                  min={0}
-                  max={500}
-                  value={bidStepInput}
-                  onChange={(e) => setBidStepInput(e.target.value)}
-                  placeholder="例如 10"
-                  style={{ width: 120, flex: '0 0 auto', marginBottom: 0 }}
-                />
+              <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto', border: '1px solid #E5E7EB', borderRadius: 10, padding: '0 12px', background: '#fff' }}>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    value={bidStepInput}
+                    onChange={(e) => setBidStepInput(e.target.value)}
+                    placeholder="10"
+                    style={{ width: 64, border: 'none', outline: 'none', fontSize: 16, textAlign: 'center', padding: '12px 0', background: 'transparent' }}
+                  />
+                  <span style={{ fontSize: 14, color: '#6B7280' }}>分</span>
+                </div>
                 <button
                   className="btn btn-primary"
-                  style={{ width: 'auto', flex: '0 0 auto', padding: '0 20px', whiteSpace: 'nowrap' }}
+                  style={{ flex: '0 0 auto', padding: '0 22px', whiteSpace: 'nowrap' }}
                   onClick={handleSaveBidStep}
                 >
                   保存
                 </button>
               </div>
               {bidStep !== null && (
-                <div style={{ fontSize: 13, color: '#5A6069', marginTop: 8 }}>
+                <div style={{ fontSize: 13, color: '#5A6069', marginTop: 10 }}>
                   当前：{bidStep > 0 ? `${bidStep} 分台阶` : '自由加价（+1 起）'}
                 </div>
               )}
+
+              <div style={{ borderTop: '1px solid #F0F0F0', margin: '16px 0' }} />
+
+              <div style={{ fontWeight: 600, fontSize: 16 }}>大屏上架物品</div>
+              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 14px', lineHeight: 1.6 }}>
+                选择要在大屏展示的拍品；选「无」则大屏回到等待上架。
+              </p>
+              <select
+                value={items.find((i) => i.is_current)?.id || ''}
+                onChange={(e) => handleChangeDisplayItem(e.target.value)}
+                style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 15, background: '#fff', outline: 'none', color: '#111827' }}
+              >
+                <option value="">无（等待上架）</option>
+                {items.filter((i) => i.status === 'active').map((item) => (
+                  <option key={item.id} value={item.id}>{adminItemLabel(item)}</option>
+                ))}
+              </select>
             </div>
 
             {showItemForm && (
