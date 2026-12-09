@@ -57,8 +57,8 @@ export default function MyBids() {
 
       <div className="card" style={{ background: '#FFF8E1' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ color: '#999', fontSize: 13 }}>总冻结积分</div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: '#F9A826' }}>{employee?.locked_points || 0}</div>
+          <div style={{ color: '#6B7280', fontSize: 13 }}>总冻结积分</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: '#8A5A00' }}>{employee?.locked_points || 0}</div>
         </div>
       </div>
 
@@ -70,12 +70,12 @@ export default function MyBids() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontWeight: 600 }}>{itemLabel(b.item)}</div>
-                <div style={{ fontSize: 12, color: '#999' }}>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>
                   {new Date(b.created_at).toLocaleString('zh-CN')}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#FF6B35' }}>{b.bid_points} 分</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#C2410C' }}>{b.bid_points} 分</div>
                 <span className={`badge ${b.status === 'won' ? 'badge-active' : b.status === 'lost' ? 'badge-settled' : 'badge-pending'}`}>
                   {b.status === 'active'
                     ? '出价中'

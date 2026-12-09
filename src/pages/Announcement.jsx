@@ -33,8 +33,8 @@ export default function Announcement() {
         list.map((a) => (
           <div className="card" key={a.id}>
             <h3 style={{ marginBottom: 8 }}>{a.title}</h3>
-            <p style={{ color: '#666', whiteSpace: 'pre-line', lineHeight: 1.6 }}>{a.content}</p>
-            <div style={{ marginTop: 12, fontSize: 12, color: '#999' }}>
+            <p style={{ color: '#5A6069', whiteSpace: 'pre-line', lineHeight: 1.6 }}>{a.content}</p>
+            <div style={{ marginTop: 12, fontSize: 13, color: '#6B7280' }}>
               {new Date(a.created_at).toLocaleDateString('zh-CN')}
             </div>
           </div>

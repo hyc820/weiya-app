@@ -58,7 +58,7 @@ export default function Auction() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <h3 style={{ fontSize: 17 }}>{isAdmin ? adminItemLabel(item) : item.item_name}</h3>
               {item.is_trial && (
-                <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
+                <span className="badge" style={{ background: '#E8F5E9', color: '#0F7B5F' }}>🧪 试拍</span>
               )}
               {item.is_sealed && (
                 <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
@@ -67,14 +67,14 @@ export default function Auction() {
             {getStatusBadge(item.status)}
           </div>
           {item.image_url && (
-            <img src={item.image_url} alt={item.item_name} style={{ width: '100%', borderRadius: 8, marginBottom: 12 }} />
+            <img src={item.image_url} alt={item.item_name} style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 8, marginBottom: 12 }} />
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#666', fontSize: 14, marginBottom: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#5A6069', fontSize: 14, marginBottom: 12 }}>
             <span>起标：{item.base_points} 分</span>
             <span>数量：{item.quantity}</span>
           </div>
           {item.is_trial && (
-            <div style={{ fontSize: 12, color: '#2A9D8F', background: '#E8F5E9', borderRadius: 8, padding: '6px 10px', marginBottom: 12 }}>
+            <div style={{ fontSize: 13, color: '#0F7B5F', background: '#E8F5E9', borderRadius: 8, padding: '6px 10px', marginBottom: 12 }}>
               试拍商品：出价会暂时冻结积分，截标后原路退回，不扣分
             </div>
           )}
