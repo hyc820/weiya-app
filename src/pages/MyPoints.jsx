@@ -44,12 +44,12 @@ export default function MyPoints() {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-around', borderTop: '1px solid #f0f0f0', paddingTop: 16 }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ color: '#999', fontSize: 13 }}>已冻结</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#F9A826' }}>{employee?.locked_points || 0}</div>
+            <div style={{ color: '#6B7280', fontSize: 13 }}>已冻结</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#8A5A00' }}>{employee?.locked_points || 0}</div>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ color: '#999', fontSize: 13 }}>可用积分</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#16C79A' }}>{available}</div>
+            <div style={{ color: '#6B7280', fontSize: 13 }}>可用积分</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0F7B5F' }}>{available}</div>
           </div>
         </div>
       </div>
@@ -64,14 +64,14 @@ export default function MyPoints() {
             <div className="list-item" key={h.id}>
               <div>
                 <div style={{ fontWeight: 500 }}>{h.reference || h.point_type}</div>
-                <div style={{ fontSize: 12, color: '#999' }}>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>
                   {new Date(h.created_at).toLocaleString('zh-CN')}
                 </div>
               </div>
               <div style={{
                 fontSize: 18,
                 fontWeight: 700,
-                color: h.points > 0 ? '#16C79A' : '#E63946'
+                color: h.points > 0 ? '#0F7B5F' : '#E63946'
               }}>
                 {h.points > 0 ? '+' : ''}{h.points}
               </div>

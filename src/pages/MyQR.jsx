@@ -16,7 +16,7 @@ export default function MyQR() {
 
       <div className="card" style={{ textAlign: 'center', padding: '28px 20px' }}>
         <div style={{ fontSize: 20, fontWeight: 600 }}>{employee?.name}</div>
-        <div style={{ color: '#666', fontSize: 14, marginTop: 4 }}>
+        <div style={{ color: '#5A6069', fontSize: 14, marginTop: 4 }}>
           {employee?.department} · {employee?.employee_no}
         </div>
 
@@ -33,10 +33,10 @@ export default function MyQR() {
           <QRCodeSVG value={employee?.employee_no || ''} size={220} level="M" />
         </div>
 
-        <div style={{ color: '#FF6B35', fontWeight: 600, fontSize: 15 }}>
+        <div style={{ color: '#C2410C', fontWeight: 600, fontSize: 15 }}>
           请将此码出示给关主扫描
         </div>
-        <div style={{ color: '#999', fontSize: 13, marginTop: 8, lineHeight: 1.6 }}>
+        <div style={{ color: '#6B7280', fontSize: 13, marginTop: 8, lineHeight: 1.6 }}>
           扫描后可获得游戏积分<br />
           如果关主扫不到，请调高屏幕亮度
         </div>

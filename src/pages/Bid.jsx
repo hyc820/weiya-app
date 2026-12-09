@@ -181,14 +181,14 @@ export default function Bid() {
             {item.status === 'active' ? '🔥 进行中' : item.status === 'settled' ? '已结标' : '未开始'}
           </span>
         </div>
-        {item.description && <p style={{ color: '#666', marginBottom: 12 }}>{item.description}</p>}
+        {item.description && <p style={{ color: '#5A6069', marginBottom: 12 }}>{item.description}</p>}
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ color: '#999', fontSize: 13 }}>起标积分</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#FF6B35' }}>{item.base_points}</div>
+            <div style={{ color: '#6B7280', fontSize: 13 }}>起标积分</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#C2410C' }}>{item.base_points}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ color: '#999', fontSize: 13 }}>结束时间</div>
+            <div style={{ color: '#6B7280', fontSize: 13 }}>结束时间</div>
             <div style={{ fontSize: 14 }}>{fmtTime(item.end_time)}</div>
           </div>
         </div>
@@ -198,8 +198,8 @@ export default function Bid() {
         <>
           {item.is_trial && (
             <div className="card" style={{ background: '#E8F5E9' }}>
-              <div style={{ fontWeight: 700, color: '#2A9D8F', marginBottom: 4 }}>🧪 试拍商品</div>
-              <div style={{ fontSize: 13, color: '#666', lineHeight: 1.6 }}>
+              <div style={{ fontWeight: 700, color: '#0F7B5F', marginBottom: 4 }}>🧪 试拍商品</div>
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.6 }}>
                 本次出价只做演练，和正式拍卖一样会暂时冻结积分；截标后所有冻结积分原路退回，不扣分、不产生得标者。
               </div>
             </div>
@@ -208,7 +208,7 @@ export default function Bid() {
           {item.is_sealed && (
             <div className="card" style={{ background: '#F3E8FF' }}>
               <div style={{ fontWeight: 700, color: '#7C3AED', marginBottom: 4 }}>🔒 暗标拍品</div>
-              <div style={{ fontSize: 13, color: '#666', lineHeight: 1.6 }}>
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.6 }}>
                 暗标：每人只能出价一次，出价后不可修改、不可撤销；竞拍期间所有人（含大屏）都看不到最高价，结标后统一揭晓。
               </div>
             </div>
@@ -216,25 +216,25 @@ export default function Bid() {
 
           <div className="card" style={{ background: '#E8F5E9' }}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ color: '#999', fontSize: 13 }}>您的可用积分</div>
-              <div style={{ fontSize: 36, fontWeight: 700, color: '#16C79A' }}>{available}</div>
+              <div style={{ color: '#6B7280', fontSize: 13 }}>您的可用积分</div>
+              <div style={{ fontSize: 36, fontWeight: 700, color: '#0F7B5F' }}>{available}</div>
             </div>
           </div>
 
           {item.is_sealed && existingBid ? (
             <div className="card" style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 13, color: '#999' }}>您已提交暗标出价</div>
+              <div style={{ fontSize: 13, color: '#6B7280' }}>您已提交暗标出价</div>
               <div style={{ fontSize: 36, fontWeight: 700, color: '#7C3AED', margin: '6px 0' }}>
                 {existingBid.bid_points} 分
               </div>
-              <div style={{ fontSize: 12, color: '#999' }}>暗标不可修改、不可撤销，请等待结标揭晓</div>
+              <div style={{ fontSize: 13, color: '#6B7280' }}>暗标不可修改、不可撤销，请等待结标揭晓</div>
             </div>
           ) : (
             <div className="card">
               <h3 style={{ marginBottom: 4 }}>
                 {existingBid ? '修改您的出价' : item.is_sealed ? '输入暗标出价' : '输入您的出价'}
               </h3>
-              <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
+              <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
                 {item.is_sealed
                   ? '暗标只能出价一次，提交后不可修改、不可撤销'
                   : '出价可以修改，但只能往上加，不能下调'}
@@ -251,8 +251,8 @@ export default function Bid() {
                 onChange={(e) => setBid(e.target.value)}
               />
               {existingBid && (
-                <p style={{ marginTop: 8, fontSize: 13, color: '#666' }}>
-                  您当前出价：<b style={{ color: '#FF6B35' }}>{existingBid.bid_points}</b> 分
+                <p style={{ marginTop: 8, fontSize: 13, color: '#5A6069' }}>
+                  您当前出价：<b style={{ color: '#C2410C' }}>{existingBid.bid_points}</b> 分
                   （新出价必须高于此金额）
                 </p>
               )}
@@ -278,7 +278,7 @@ export default function Bid() {
                     撤销出价（每件拍品仅一次）
                   </button>
                 ) : (
-                  <p style={{ marginTop: 10, fontSize: 12, color: '#999', textAlign: 'center' }}>
+                  <p style={{ marginTop: 10, fontSize: 13, color: '#6B7280', textAlign: 'center' }}>
                     {bidState.revoked_once ? '该拍品已使用过撤销机会，不能再撤销' : '当前不可撤销出价'}
                   </p>
                 )
@@ -291,7 +291,7 @@ export default function Bid() {
           )}
 
           {!isAdmin && (
-            <p style={{ textAlign: 'center', color: '#999', fontSize: 12, margin: '12px 20px' }}>
+            <p style={{ textAlign: 'center', color: '#6B7280', fontSize: 13, margin: '12px 20px' }}>
               结标后可查看所有出价记录
             </p>
           )}
@@ -306,25 +306,25 @@ export default function Bid() {
             {item.is_trial ? (
               <>
                 <div style={{ padding: 14, background: '#E8F5E9', borderRadius: 10, marginBottom: 10 }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: '#2A9D8F' }}>🧪 试拍已结束</div>
-                  <div style={{ fontSize: 13, color: '#666', marginTop: 6, lineHeight: 1.6 }}>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: '#0F7B5F' }}>🧪 试拍已结束</div>
+                  <div style={{ fontSize: 13, color: '#5A6069', marginTop: 6, lineHeight: 1.6 }}>
                     所有冻结积分已原路退回，本次不扣分、不产生得标者。感谢大家参与演练。
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', textAlign: 'center' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#999' }}>试拍最高价</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, color: '#FF6B35', marginTop: 2 }}>
+                    <div style={{ fontSize: 13, color: '#6B7280' }}>试拍最高价</div>
+                    <div style={{ fontSize: 26, fontWeight: 700, color: '#C2410C', marginTop: 2 }}>
                       {detail?.highest_bid ?? '-'}
                     </div>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#999' }}>出价人数</div>
+                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
                     <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bidder_count ?? '-'}</div>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#999' }}>出价总次数</div>
+                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
                     <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bid_count ?? '-'}</div>
                   </div>
                 </div>
@@ -332,31 +332,31 @@ export default function Bid() {
             ) : (
               <>
                 <div style={{ padding: 14, background: '#FFF8E1', borderRadius: 10, marginBottom: 10 }}>
-                  <div style={{ fontSize: 13, color: '#999', marginBottom: 6 }}>获得物品者</div>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>获得物品者</div>
                   {winner ? (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div>
                         <span style={{ fontSize: 20, fontWeight: 700 }}>{winner.name}</span>
-                        <span style={{ fontSize: 13, color: '#999', marginLeft: 6 }}>
+                        <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
                           {winner.department} · {winner.employee_no}
                         </span>
                         {tiedWinner?.created_at && (
-                          <div style={{ fontSize: 13, color: '#999', marginTop: 4 }}>
+                          <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
                             出价时间：{fmtTime(tiedWinner.created_at)}
                           </div>
                         )}
                       </div>
-                      <span style={{ fontSize: 20, fontWeight: 700, color: '#FF6B35' }}>
+                      <span style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
                         {winner.win_points} 分
                       </span>
                     </div>
                   ) : (
-                    <div style={{ color: '#999', fontSize: 14 }}>流标（无人出价）</div>
+                    <div style={{ color: '#6B7280', fontSize: 14 }}>流标（无人出价）</div>
                   )}
                 </div>
 
                 <div style={{ padding: 14, background: '#f5f5f7', borderRadius: 10 }}>
-                  <div style={{ fontSize: 13, color: '#999', marginBottom: 6 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
                     出价最高者{highestBidders.length > 1 ? `（${highestBidders.length} 人同价）` : ''}
                   </div>
                   {highestBidders.length > 0 ? (
@@ -371,16 +371,16 @@ export default function Bid() {
                             <div>
                               <div>
                                 <span style={{ fontSize: 17, fontWeight: 600 }}>{b.name}</span>
-                                <span style={{ fontSize: 13, color: '#999', marginLeft: 6 }}>
+                                <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
                                   {b.department} · {b.employee_no}
                                 </span>
                               </div>
-                              <div style={{ fontSize: 13, color: '#999', marginTop: 4 }}>
+                              <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
                                 出价时间：{fmtTime(b.created_at)}
                               </div>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 17, fontWeight: 700, color: '#FF6B35' }}>
+                              <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
                                 {b.bid_points} 分
                               </div>
                               {highestBidders.length > 1 && (
@@ -393,7 +393,7 @@ export default function Bid() {
                         )
                       })}
                       {highestBidders.length > 1 && (
-                        <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 12, color: '#A66300', lineHeight: 1.6 }}>
+                        <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
                           最高出价共有 {highestBidders.length} 人相同（{detail?.highest_bid} 分）。
                           按规则「出价金额相同时，以出价时间较早者得标」，
                           由 <b>{tiedWinner?.name}</b>（{fmtTime(tiedWinner?.created_at)} 出价）获得。
@@ -401,17 +401,17 @@ export default function Bid() {
                       )}
                     </>
                   ) : (
-                    <div style={{ color: '#999' }}>无</div>
+                    <div style={{ color: '#6B7280' }}>无</div>
                   )}
                 </div>
 
                 <div style={{ display: 'flex', marginTop: 14, textAlign: 'center' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#999' }}>出价人数</div>
+                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
                     <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bidder_count ?? '-'}</div>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#999' }}>出价总次数</div>
+                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
                     <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bid_count ?? '-'}</div>
                   </div>
                 </div>
@@ -444,24 +444,24 @@ function BidDetail({ detail, title, showSummary = true }) {
       {showSummary && (
         <div style={{ display: 'flex', textAlign: 'center', marginBottom: 12 }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, color: '#999' }}>最高价</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: '#FF6B35' }}>
+            <div style={{ fontSize: 13, color: '#6B7280' }}>最高价</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
               {highest ?? '-'}
             </div>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, color: '#999' }}>出价人数</div>
+            <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
             <div style={{ fontSize: 20, fontWeight: 700 }}>{detail.bidder_count ?? '-'}</div>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, color: '#999' }}>出价总次数</div>
+            <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
             <div style={{ fontSize: 20, fontWeight: 700 }}>{detail.bid_count ?? '-'}</div>
           </div>
         </div>
       )}
 
       {bids.length === 0 ? (
-        <p style={{ textAlign: 'center', color: '#999', padding: 12 }}>暂无出价</p>
+        <p style={{ textAlign: 'center', color: '#6B7280', padding: 12 }}>暂无出价</p>
       ) : (
         bids.map((b, idx) => {
           const isHighest = highest !== null && b.bid_points === highest
@@ -470,10 +470,10 @@ function BidDetail({ detail, title, showSummary = true }) {
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 500, fontSize: 14 }}>
                   {b.name}
-                  <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{b.employee_no}</span>
-                  {isHighest && <span style={{ marginLeft: 6, fontSize: 12 }}>🏆</span>}
+                  <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>{b.employee_no}</span>
+                  {isHighest && <span style={{ marginLeft: 6, fontSize: 13 }}>🏆</span>}
                 </div>
-                <div style={{ fontSize: 11, color: '#bbb', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                   {fmtTime(b.created_at)}
                 </div>
               </div>

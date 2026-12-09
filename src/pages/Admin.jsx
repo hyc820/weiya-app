@@ -1029,7 +1029,7 @@ export default function Admin() {
     : records
 
   return (
-    <div className="app-container">
+    <div className="app-container admin-container">
       <div className="navbar">
         <button className="back-btn" onClick={() => navigate('/')}>←</button>
         <span className="title">⚙️ 管理员后台</span>
@@ -1045,7 +1045,7 @@ export default function Admin() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>🖥️ 大屏遥控</div>
-                <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
                   当前画面：{SCREEN_LABEL[displayMode]}
                 </div>
               </div>
@@ -1053,7 +1053,7 @@ export default function Admin() {
                 href={`${import.meta.env.BASE_URL}display`}
                 target="_blank"
                 rel="noreferrer"
-                style={{ fontSize: 13, color: '#FF6B35', fontWeight: 600, textDecoration: 'none' }}
+                style={{ fontSize: 13, color: '#C2410C', fontWeight: 600, textDecoration: 'none' }}
               >
                 打开展示大屏 →
               </a>
@@ -1081,7 +1081,7 @@ export default function Admin() {
               >
                 <span style={{ fontSize: 30 }}>{t.icon}</span>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{t.label}</span>
-                <span style={{ fontSize: 11, color: '#999', fontWeight: 400 }}>{t.desc}</span>
+                <span style={{ fontSize: 11, color: '#6B7280', fontWeight: 400 }}>{t.desc}</span>
               </button>
             ))}
           </div>
@@ -1114,13 +1114,13 @@ export default function Admin() {
               zIndex: 10
             }}
           >
-            <span style={{ fontSize: 12, color: '#999' }}>大屏：{SCREEN_LABEL[displayMode]}</span>
+            <span style={{ fontSize: 13, color: '#6B7280' }}>大屏：{SCREEN_LABEL[displayMode]}</span>
             <ScreenRemote mode={displayMode} onSwitch={switchScreen} disabled={screenBusy} compact />
             <a
               href={`${import.meta.env.BASE_URL}display`}
               target="_blank"
               rel="noreferrer"
-              style={{ fontSize: 12, color: '#FF6B35', fontWeight: 600, textDecoration: 'none', marginLeft: 'auto' }}
+              style={{ fontSize: 13, color: '#C2410C', fontWeight: 600, textDecoration: 'none', marginLeft: 'auto' }}
             >
               打开大屏 →
             </a>
@@ -1133,7 +1133,7 @@ export default function Admin() {
         <>
           <div style={{ padding: '12px 12px 0' }}>
             <div style={{ fontWeight: 700, fontSize: 16 }}>🏆 实时积分排名</div>
-            <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
               按当前积分从高到低排列，每 5 秒自动刷新；名次变化会直接反映在这里。
             </div>
           </div>
@@ -1141,25 +1141,25 @@ export default function Admin() {
             {employees.map((emp, idx) => (
             <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-start' }}>
-                <span style={{ width: 24, flexShrink: 0, fontWeight: 700, color: '#999', lineHeight: '24px' }}>{idx + 1}.</span>
+                <span style={{ width: 24, flexShrink: 0, fontWeight: 700, color: '#6B7280', lineHeight: '24px' }}>{idx + 1}.</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 500, lineHeight: '24px' }}>
                     {emp.name}
-                    <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>{emp.employee_no}</span>
+                    <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>{emp.employee_no}</span>
                     {emp.role === 'gamemaster' && (
                       <span className="badge badge-pending" style={{ marginLeft: 6 }}>关主</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: '#999' }}>
+                  <div style={{ fontSize: 13, color: '#6B7280' }}>
                     {emp.department} · 积分 {emp.current_points}
                   </div>
                   {emp.role === 'gamemaster' && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#666' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 13, color: '#5A6069' }}>
                       <span>负责游戏</span>
                       <select
                         value={emp.assigned_game || ''}
                         onChange={(e) => handleSetEmployeeGame(emp, e.target.value)}
-                        style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #ddd', fontSize: 12, background: 'white' }}
+                        style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #ddd', fontSize: 13, background: 'white' }}
                       >
                         <option value="">未绑定</option>
                         {GAMES.map((g) => (
@@ -1172,7 +1172,7 @@ export default function Admin() {
               </div>
               <button
                 className="btn btn-outline"
-                style={{ width: 'auto', padding: '6px 12px', fontSize: 12 }}
+                style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
                 onClick={() => handleAdjustPoint(emp.id, emp.name)}
               >调整积分</button>
             </div>
@@ -1191,7 +1191,7 @@ export default function Admin() {
 
             <div className="card" style={{ marginTop: 12 }}>
               <div style={{ fontWeight: 600 }}>出价台阶</div>
-              <p style={{ fontSize: 12, color: '#999', margin: '4px 0 10px' }}>
+              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 10px' }}>
                 设置后每次出价必须是该数字的整数倍（如 10 → 50、60、70）；填 0 表示自由加价。
               </p>
               <div style={{ display: 'flex', gap: 10 }}>
@@ -1214,7 +1214,7 @@ export default function Admin() {
                 </button>
               </div>
               {bidStep !== null && (
-                <div style={{ fontSize: 12, color: '#666', marginTop: 8 }}>
+                <div style={{ fontSize: 13, color: '#5A6069', marginTop: 8 }}>
                   当前：{bidStep > 0 ? `${bidStep} 分台阶` : '自由加价（+1 起）'}
                 </div>
               )}
@@ -1224,7 +1224,7 @@ export default function Admin() {
               <div className="card" style={{ margin: 0 }}>
                 <div style={{ fontWeight: 600, marginBottom: 12 }}>新增竞标商品</div>
 
-                <label style={{ fontSize: 13, color: '#666' }}>商品名称</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>商品名称</label>
                 <input
                   className="input"
                   placeholder="例如：Nintendo Switch"
@@ -1232,7 +1232,7 @@ export default function Admin() {
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
 
-                <label style={{ fontSize: 13, color: '#666' }}>商品图片（选填）</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>商品图片（选填）</label>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
                   {form.imageUrl ? (
                     <img
@@ -1273,17 +1273,17 @@ export default function Admin() {
                       <button
                         type="button"
                         className="btn btn-outline"
-                        style={{ width: 'auto', padding: '4px 12px', fontSize: 12, margin: 0, color: '#999' }}
+                        style={{ width: 'auto', padding: '4px 12px', fontSize: 13, margin: 0, color: '#6B7280' }}
                         onClick={() => setForm({ ...form, imageUrl: '' })}
                       >移除图片</button>
                     )}
                   </div>
                 </div>
-                <p style={{ fontSize: 12, color: '#999', marginTop: -4, marginBottom: 10 }}>
+                <p style={{ fontSize: 13, color: '#6B7280', marginTop: -4, marginBottom: 10 }}>
                   建议正方形或横图，JPG/PNG/WebP，不超过 5MB。未上传时大屏显示礼盒占位图。
                 </p>
 
-                <label style={{ fontSize: 13, color: '#666' }}>起标积分</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>起标积分</label>
                 <input
                   className="input"
                   type="number"
@@ -1292,7 +1292,7 @@ export default function Admin() {
                   onChange={(e) => setForm({ ...form, base: e.target.value })}
                 />
 
-                <label style={{ fontSize: 13, color: '#666' }}>竞拍类型</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>竞拍类型</label>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
@@ -1301,7 +1301,7 @@ export default function Admin() {
                       flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: !form.isBlind && !form.isTrial && !form.isSealed ? '#FF6B35' : '#f0f0f0',
+                      background: !form.isBlind && !form.isTrial && !form.isSealed ? '#C2410C' : '#f0f0f0',
                       color: !form.isBlind && !form.isTrial && !form.isSealed ? 'white' : '#333'
                     }}
                     onClick={() => setForm({ ...form, isBlind: false, isTrial: false, isSealed: false })}
@@ -1313,7 +1313,7 @@ export default function Admin() {
                       flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: form.isBlind ? '#FF6B35' : '#f0f0f0',
+                      background: form.isBlind ? '#C2410C' : '#f0f0f0',
                       color: form.isBlind ? 'white' : '#333'
                     }}
                     onClick={() => setForm({ ...form, isBlind: true, isTrial: false, isSealed: false })}
@@ -1337,13 +1337,13 @@ export default function Admin() {
                       flex: '1 0 40%',
                       padding: 10,
                       fontSize: 13,
-                      background: form.isTrial ? '#2A9D8F' : '#f0f0f0',
+                      background: form.isTrial ? '#0F7B5F' : '#f0f0f0',
                       color: form.isTrial ? 'white' : '#333'
                     }}
                     onClick={() => setForm({ ...form, isBlind: false, isTrial: true, isSealed: false })}
                   >🧪 试拍</button>
                 </div>
-                <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
+                <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
                   {form.isTrial
                     ? '试拍：员工照常冻结积分出价，结标后所有冻结积分原路退回，不扣分、不产生得标者。'
                     : form.isSealed
@@ -1353,7 +1353,7 @@ export default function Admin() {
                         : '公开竞拍：商品名称、图片和描述对所有员工可见，出价可多次上调。'}
                 </p>
 
-                <label style={{ fontSize: 13, color: '#666' }}>开始时间</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>开始时间</label>
                 <input
                   className="input"
                   type="datetime-local"
@@ -1361,7 +1361,7 @@ export default function Admin() {
                   onChange={(e) => setForm({ ...form, start: e.target.value })}
                 />
 
-                <label style={{ fontSize: 13, color: '#666' }}>结束时间</label>
+                <label style={{ fontSize: 13, color: '#5A6069' }}>结束时间</label>
                 <input
                   className="input"
                   type="datetime-local"
@@ -1378,7 +1378,7 @@ export default function Admin() {
               </div>
             )}
           </div>
-          <div style={{ margin: '0 12px 8px', fontSize: 12, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
+          <div style={{ margin: '0 12px 8px', fontSize: 13, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
             大屏拍卖只显示标记为「🖥️ 大屏当前」的拍品。多件同时进行中时，点「设为大屏当前」切换。
           </div>
           {items.map((item) => (
@@ -1388,7 +1388,7 @@ export default function Admin() {
                   <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     {adminItemLabel(item)}
                     {item.is_trial && (
-                      <span className="badge" style={{ background: '#E8F5E9', color: '#2A9D8F' }}>🧪 试拍</span>
+                      <span className="badge" style={{ background: '#E8F5E9', color: '#0F7B5F' }}>🧪 试拍</span>
                     )}
                     {item.is_sealed && (
                       <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
@@ -1400,7 +1400,7 @@ export default function Admin() {
                       <span className="badge" style={{ background: '#FEE2E2', color: '#B91C1C' }}>⏱ 自动截标中</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: '#999' }}>
+                  <div style={{ fontSize: 13, color: '#6B7280' }}>
                     起标 {item.base_points} 分 · {item.end_time ? new Date(item.end_time).toLocaleString('zh-CN') : '未设置'}
                   </div>
                 </div>
@@ -1461,7 +1461,7 @@ export default function Admin() {
         <div style={{ padding: 12 }}>
           <div className="card">
             <h3 style={{ fontSize: 16, marginBottom: 8 }}>积分发放上限</h3>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 10 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 10 }}>
               设置本次活动最多可发放的积分总额。已发放累计达到上限后，剩余可发会显示为 0 或负数，请及时控制后续加分。
             </p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -1480,7 +1480,7 @@ export default function Admin() {
               </button>
             </div>
             {budgetStats && Number(budgetStats.budget) === 0 && (
-              <div style={{ marginTop: 10, fontSize: 12, color: '#A66300', lineHeight: 1.6 }}>
+              <div style={{ marginTop: 10, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
                 尚未设置上限。请先填入本次活动计划发放的积分总额，保存后即可看到剩余可发。
               </div>
             )}
@@ -1495,7 +1495,7 @@ export default function Admin() {
                   <BudgetItem
                     label="剩余可发"
                     value={budgetStats.remaining}
-                    color={budgetStats.remaining < 0 ? '#E63946' : '#16C79A'}
+                    color={budgetStats.remaining < 0 ? '#E63946' : '#0F7B5F'}
                   />
                   <BudgetItem label="员工当前持有" value={budgetStats.holdings} />
                   <BudgetItem label="拍卖冻结中" value={budgetStats.locked} color="#F9A826" />
@@ -1506,7 +1506,7 @@ export default function Admin() {
               </div>
 
               <div className="card" style={{ background: '#FFF8E1' }}>
-                <div style={{ fontSize: 12, color: '#A66300', lineHeight: 1.8 }}>
+                <div style={{ fontSize: 13, color: '#A66300', lineHeight: 1.8 }}>
                   · 已发放累计：所有正面积分流水（签到奖励、游戏、管理员加分等）之和。<br />
                   · 剩余可发 = 预算上限 − 已发放累计。<br />
                   · 员工当前持有：员工现有积分总和；拍卖冻结中：出价暂时冻结、尚未结标的积分。<br />
@@ -1521,7 +1521,7 @@ export default function Admin() {
       {/* 游戏记录 */}
       {tab === 'games' && (
         <>
-          <div style={{ padding: '12px 12px 0', fontSize: 12, color: '#999' }}>
+          <div style={{ padding: '12px 12px 0', fontSize: 13, color: '#6B7280' }}>
             共 {gameRecords.length} 条记录（最多显示最近 500 条）
           </div>
           <div className="card">
@@ -1530,26 +1530,26 @@ export default function Admin() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 500, fontSize: 14 }}>
                     {r.employees?.name || '未知'}
-                    <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>
+                    <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>
                       {r.employees?.employee_no}
                     </span>
-                    <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: '#2A9D8F' }}>
+                    <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: '#0F7B5F' }}>
                       +{r.points}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
                     {r.game_name} · 操作人 {r.operator} · {new Date(r.created_at).toLocaleString('zh-CN')}
                   </div>
                 </div>
                 <button
                   className="btn btn-outline"
-                  style={{ width: 'auto', padding: '6px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                  style={{ width: 'auto', padding: '6px 10px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                   onClick={() => handleRevokeGame(r)}
                 >撤销</button>
               </div>
             ))}
             {gameRecords.length === 0 && (
-              <p style={{ textAlign: 'center', color: '#999', padding: 20 }}>暂无游戏加分记录</p>
+              <p style={{ textAlign: 'center', color: '#6B7280', padding: 20 }}>暂无游戏加分记录</p>
             )}
           </div>
         </>
@@ -1572,7 +1572,7 @@ export default function Admin() {
                 {announcementForm.id ? '编辑公告' : '新增公告'}
               </h3>
 
-              <label style={{ fontSize: 13, color: '#666' }}>标题</label>
+              <label style={{ fontSize: 13, color: '#5A6069' }}>标题</label>
               <input
                 className="input"
                 value={announcementForm.title}
@@ -1580,7 +1580,7 @@ export default function Admin() {
                 onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
               />
 
-              <label style={{ fontSize: 13, color: '#666' }}>内容</label>
+              <label style={{ fontSize: 13, color: '#5A6069' }}>内容</label>
               <textarea
                 className="input"
                 rows={5}
@@ -1592,7 +1592,7 @@ export default function Admin() {
 
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: 13, color: '#666' }}>排序（越小越靠前）</label>
+                  <label style={{ fontSize: 13, color: '#5A6069' }}>排序（越小越靠前）</label>
                   <input
                     className="input"
                     type="number"
@@ -1632,27 +1632,27 @@ export default function Admin() {
                       <span className="badge badge-settled" style={{ marginLeft: 6 }}>已隐藏</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: '#999', marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.5 }}>
                     {a.content}
                   </div>
-                  <div style={{ fontSize: 11, color: '#bbb', marginTop: 4 }}>排序 {a.sort_order}</div>
+                  <div style={{ fontSize: 11, color: '#6B7280', marginTop: 4 }}>排序 {a.sort_order}</div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <button
                     className="btn btn-outline"
-                    style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}
+                    style={{ width: 'auto', padding: '6px 10px', fontSize: 13 }}
                     onClick={() => openAnnouncementForm(a)}
                   >编辑</button>
                   <button
                     className="btn btn-outline"
-                    style={{ width: 'auto', padding: '6px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                    style={{ width: 'auto', padding: '6px 10px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                     onClick={() => handleDeleteAnnouncement(a)}
                   >删除</button>
                 </div>
               </div>
             ))}
             {announcements.length === 0 && (
-              <p style={{ textAlign: 'center', color: '#999', padding: 20 }}>暂无公告</p>
+              <p style={{ textAlign: 'center', color: '#6B7280', padding: 20 }}>暂无公告</p>
             )}
           </div>
         </>
@@ -1680,7 +1680,7 @@ export default function Admin() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 700 }}>{gameCurrent.title}</div>
-                  <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
                     {gameCurrent.duration_seconds} 秒 ·{' '}
                     {new Date(gameCurrent.created_at).toLocaleString('zh-CN')}
                   </div>
@@ -1689,9 +1689,9 @@ export default function Admin() {
                   className="badge"
                   style={{
                     background:
-                      gameCurrent.status === 'running' ? '#FF6B35' :
-                      gameCurrent.status === 'settled' ? '#2A9D8F' :
-                      gameCurrent.status === 'cancelled' ? '#999' : '#FFB703',
+                      gameCurrent.status === 'running' ? '#C2410C' :
+                      gameCurrent.status === 'settled' ? '#0F7B5F' :
+                      gameCurrent.status === 'cancelled' ? '#6B7280' : '#FFB703',
                     color: 'white'
                   }}
                 >
@@ -1705,14 +1705,14 @@ export default function Admin() {
                     style={{
                       fontSize: 44,
                       fontWeight: 900,
-                      color: gameRemaining(gameCurrent) <= 5 ? '#E63946' : '#FF6B35',
+                      color: gameRemaining(gameCurrent) <= 5 ? '#E63946' : '#C2410C',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.1
                     }}
                   >
                     {gameRemaining(gameCurrent)}s
                   </div>
-                  <div style={{ fontSize: 12, color: '#999' }}>
+                  <div style={{ fontSize: 13, color: '#6B7280' }}>
                     {gameRemaining(gameCurrent) > 0 ? '剩余时间' : '时间到，请结算发奖'}
                   </div>
                 </div>
@@ -1721,25 +1721,25 @@ export default function Admin() {
               <div style={{ display: 'flex', gap: 8, marginTop: 14, textAlign: 'center', flexWrap: 'wrap' }}>
                 {gameCurrent.status === 'waiting' && (
                   <div style={{ flex: 1, minWidth: 90, background: '#E8F5E9', borderRadius: 8, padding: '8px 4px' }}>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: '#2A9D8F' }}>{gameLobbyCount}</div>
-                    <div style={{ fontSize: 11, color: '#666' }}>已进入等待</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: '#0F7B5F' }}>{gameLobbyCount}</div>
+                    <div style={{ fontSize: 11, color: '#5A6069' }}>已进入等待</div>
                   </div>
                 )}
                 <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>{Number(gameStats.participant_count || 0)}</div>
-                  <div style={{ fontSize: 11, color: '#999' }}>参与人数</div>
+                  <div style={{ fontSize: 11, color: '#6B7280' }}>参与人数</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>¥{Number(gameStats.total_score || 0).toLocaleString('zh-CN')}</div>
-                  <div style={{ fontSize: 11, color: '#999' }}>累计金额</div>
+                  <div style={{ fontSize: 11, color: '#6B7280' }}>累计金额</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 90, background: '#fafafa', borderRadius: 8, padding: '8px 4px' }}>
                   <div style={{ fontSize: 18, fontWeight: 700 }}>x{Number(gameStats.max_combo || 0)}</div>
-                  <div style={{ fontSize: 11, color: '#999' }}>最高连击</div>
+                  <div style={{ fontSize: 11, color: '#6B7280' }}>最高连击</div>
                 </div>
               </div>
 
-              <div style={{ fontSize: 12, color: '#666', lineHeight: 1.7, marginTop: 12 }}>
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.7, marginTop: 12 }}>
                 {(gameCurrent.rewards || []).length > 0
                   ? gameCurrent.rewards.map((r) => `第 ${r.from}-${r.to} 名 +${r.points} 分`).join(' · ')
                   : '未配置奖励'}
@@ -1791,15 +1791,15 @@ export default function Admin() {
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>实时前 10</div>
                   {gameTop.map((p) => (
                     <div key={p.employee_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', fontSize: 13 }}>
-                      <span style={{ width: 22, color: '#999', fontWeight: 700 }}>{p.rank_no}</span>
+                      <span style={{ width: 22, color: '#6B7280', fontWeight: 700 }}>{p.rank_no}</span>
                       <span style={{ flex: 1 }}>
                         {p.name}
-                        <span style={{ color: '#bbb', fontSize: 11, marginLeft: 6 }}>{p.department}</span>
+                        <span style={{ color: '#6B7280', fontSize: 11, marginLeft: 6 }}>{p.department}</span>
                       </span>
-                      <span style={{ color: '#FF6B35', fontWeight: 700 }}>¥{p.score.toLocaleString('zh-CN')}</span>
-                      <span style={{ color: '#999', width: 42, textAlign: 'right' }}>x{p.max_combo}</span>
+                      <span style={{ color: '#C2410C', fontWeight: 700 }}>¥{p.score.toLocaleString('zh-CN')}</span>
+                      <span style={{ color: '#6B7280', width: 42, textAlign: 'right' }}>x{p.max_combo}</span>
                       {p.reward_points > 0 && (
-                        <span style={{ color: '#2A9D8F', width: 52, textAlign: 'right' }}>+{p.reward_points}</span>
+                        <span style={{ color: '#0F7B5F', width: 52, textAlign: 'right' }}>+{p.reward_points}</span>
                       )}
                     </div>
                   ))}
@@ -1807,7 +1807,7 @@ export default function Admin() {
               )}
             </div>
           ) : (
-            <div className="card" style={{ marginTop: 12, textAlign: 'center', color: '#999' }}>
+            <div className="card" style={{ marginTop: 12, textAlign: 'center', color: '#6B7280' }}>
               还没有比赛，先在下方创建一局
             </div>
           )}
@@ -1815,7 +1815,7 @@ export default function Admin() {
           <div className="card">
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>新建一局</h3>
 
-            <label style={{ fontSize: 13, color: '#666' }}>标题</label>
+            <label style={{ fontSize: 13, color: '#5A6069' }}>标题</label>
             <input
               className="input"
               value={gameForm.title}
@@ -1823,7 +1823,7 @@ export default function Admin() {
               placeholder="数钱大作战"
             />
 
-            <label style={{ fontSize: 13, color: '#666' }}>时长</label>
+            <label style={{ fontSize: 13, color: '#5A6069' }}>时长</label>
             <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
               {[20, 30, 60].map((d) => (
                 <button
@@ -1834,7 +1834,7 @@ export default function Admin() {
                     flex: 1,
                     padding: 10,
                     fontSize: 13,
-                    background: gameForm.duration === d ? '#FF6B35' : '#f0f0f0',
+                    background: gameForm.duration === d ? '#C2410C' : '#f0f0f0',
                     color: gameForm.duration === d ? 'white' : '#333'
                   }}
                   onClick={() => setGameForm({ ...gameForm, duration: d })}
@@ -1844,10 +1844,10 @@ export default function Admin() {
               ))}
             </div>
 
-            <label style={{ fontSize: 13, color: '#666' }}>奖励配置（按名次区间）</label>
+            <label style={{ fontSize: 13, color: '#5A6069' }}>奖励配置（按名次区间）</label>
             {gameForm.rewards.map((r, idx) => (
               <div key={idx} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: 12, color: '#999' }}>第</span>
+                <span style={{ fontSize: 13, color: '#6B7280' }}>第</span>
                 <input
                   className="input"
                   type="number"
@@ -1856,7 +1856,7 @@ export default function Admin() {
                   value={r.from}
                   onChange={(e) => updateReward(idx, 'from', e.target.value)}
                 />
-                <span style={{ fontSize: 12, color: '#999' }}>-</span>
+                <span style={{ fontSize: 13, color: '#6B7280' }}>-</span>
                 <input
                   className="input"
                   type="number"
@@ -1865,7 +1865,7 @@ export default function Admin() {
                   value={r.to}
                   onChange={(e) => updateReward(idx, 'to', e.target.value)}
                 />
-                <span style={{ fontSize: 12, color: '#999' }}>名 +</span>
+                <span style={{ fontSize: 13, color: '#6B7280' }}>名 +</span>
                 <input
                   className="input"
                   type="number"
@@ -1874,11 +1874,11 @@ export default function Admin() {
                   value={r.points}
                   onChange={(e) => updateReward(idx, 'points', e.target.value)}
                 />
-                <span style={{ fontSize: 12, color: '#999' }}>分</span>
+                <span style={{ fontSize: 13, color: '#6B7280' }}>分</span>
                 <button
                   type="button"
                   className="btn btn-outline"
-                  style={{ width: 'auto', padding: '4px 8px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                  style={{ width: 'auto', padding: '4px 8px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                   onClick={() => removeReward(idx)}
                 >
                   ✕
@@ -1894,9 +1894,9 @@ export default function Admin() {
               + 添加奖励档位
             </button>
 
-            <div style={{ fontSize: 12, color: '#666', margin: '10px 0', lineHeight: 1.6 }}>
-              最高单人 <b style={{ color: '#FF6B35' }}>{rewardMaxSingle}</b> 分 · 全部发放合计{' '}
-              <b style={{ color: '#FF6B35' }}>{rewardTotal}</b> 分
+            <div style={{ fontSize: 13, color: '#5A6069', margin: '10px 0', lineHeight: 1.6 }}>
+              最高单人 <b style={{ color: '#C2410C' }}>{rewardMaxSingle}</b> 分 · 全部发放合计{' '}
+              <b style={{ color: '#C2410C' }}>{rewardTotal}</b> 分
             </div>
 
             <button className="btn btn-success" disabled={gameBusy} onClick={handleCreateGame}>
@@ -1907,18 +1907,18 @@ export default function Admin() {
           <div className="card">
             <h3 style={{ fontSize: 16, marginBottom: 10 }}>历史记录</h3>
             {gameSessions.length === 0 && (
-              <p style={{ textAlign: 'center', color: '#999', padding: 12 }}>暂无记录</p>
+              <p style={{ textAlign: 'center', color: '#6B7280', padding: 12 }}>暂无记录</p>
             )}
             {gameSessions.map((s) => (
               <div className="list-item" key={s.id}>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>
                     {s.title}
-                    <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>
+                    <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>
                       {GAME_STATUS[s.status] || s.status}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
                     {s.duration_seconds} 秒 · {Number(s.participant_count)} 人 · 最高 ¥{Number(s.top_score).toLocaleString('zh-CN')} ·{' '}
                     {new Date(s.created_at).toLocaleString('zh-CN')}
                   </div>
@@ -1926,12 +1926,12 @@ export default function Admin() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <button
                     className="btn btn-outline"
-                    style={{ width: 'auto', padding: '5px 10px', fontSize: 12 }}
+                    style={{ width: 'auto', padding: '5px 10px', fontSize: 13 }}
                     onClick={() => copyGameConfig(s)}
                   >复制</button>
                   <button
                     className="btn btn-outline"
-                    style={{ width: 'auto', padding: '5px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                    style={{ width: 'auto', padding: '5px 10px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                     disabled={gameBusy}
                     onClick={() => handleDeleteGame(s)}
                   >删除</button>
@@ -1947,7 +1947,7 @@ export default function Admin() {
         <>
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>📢 官方高亮弹幕</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 8 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 8 }}>
               以管理员身份发送，大屏金色高亮显示，不受 3 秒限频和敏感词限制。适合「拍卖 1 分钟后开始」等现场通知。
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -1972,11 +1972,11 @@ export default function Admin() {
 
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🎚️ 大屏弹幕节奏</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 10 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
               弹幕多时调低密度、调快速度；冷场时反之。保存后大屏 1.5 秒内生效。
             </p>
 
-            <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>密度</div>
+            <div style={{ fontSize: 13, color: '#5A6069', marginBottom: 6 }}>密度</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
               {DENSITY_OPTIONS.map((o) => (
                 <button
@@ -1986,14 +1986,14 @@ export default function Admin() {
                   style={{
                     padding: 10,
                     fontSize: 13,
-                    background: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
+                    background: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#C2410C' : '#f3f3f5',
                     color: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#fff' : '#333'
                   }}
                 >{o.label}</button>
               ))}
             </div>
 
-            <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>速度</div>
+            <div style={{ fontSize: 13, color: '#5A6069', marginBottom: 6 }}>速度</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
               {SPEED_OPTIONS.map((o) => (
                 <button
@@ -2003,7 +2003,7 @@ export default function Admin() {
                   style={{
                     padding: 10,
                     fontSize: 13,
-                    background: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
+                    background: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#C2410C' : '#f3f3f5',
                     color: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#fff' : '#333'
                   }}
                 >{o.label}</button>
@@ -2020,7 +2020,7 @@ export default function Admin() {
 
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🖥️ 大屏显示方式</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 10 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
               切换后大屏 1.5 秒内生效，大屏底部「弹幕」按钮也可以循环切换。
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -2033,7 +2033,7 @@ export default function Admin() {
                   style={{
                     padding: 12,
                     fontSize: 14,
-                    background: danmakuMode === key ? '#FF6B35' : '#f3f3f5',
+                    background: danmakuMode === key ? '#C2410C' : '#f3f3f5',
                     color: danmakuMode === key ? '#fff' : '#333'
                   }}
                 >
@@ -2041,14 +2041,14 @@ export default function Admin() {
                 </button>
               ))}
             </div>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginTop: 10 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginTop: 10 }}>
               关闭不显示；顶部 / 底部只在上 / 下方滚动；全屏整屏滚动。
             </p>
           </div>
 
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🚫 敏感词库</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 8 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 8 }}>
               每行一个词，或用逗号分隔；命中的弹幕会被服务端拒绝。留空表示不过滤。
             </p>
             <textarea
@@ -2071,18 +2071,18 @@ export default function Admin() {
               <h4 style={{ fontSize: 15 }}>💬 最新弹幕（{danmakuList.length}）</h4>
               <button
                 className="btn"
-                style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: '#E63946', color: '#fff' }}
+                style={{ width: 'auto', padding: '6px 10px', fontSize: 13, background: '#E63946', color: '#fff' }}
                 onClick={handleClearDanmaku}
               >清空全部</button>
             </div>
             {danmakuList.length === 0 ? (
-              <p style={{ textAlign: 'center', color: '#999', padding: 20 }}>还没有弹幕</p>
+              <p style={{ textAlign: 'center', color: '#6B7280', padding: 20 }}>还没有弹幕</p>
             ) : (
               danmakuList.map((m) => (
                 <div className="list-item" key={m.id} style={{ alignItems: 'flex-start' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, lineHeight: 1.5 }}>
-                      <span style={{ color: '#FF6B35', fontWeight: 600 }}>{m.name}</span>
+                      <span style={{ color: '#C2410C', fontWeight: 600 }}>{m.name}</span>
                       <span style={{ color: '#333' }}>：{m.content}</span>
                       {m.is_highlight && (
                         <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#B26A00', background: '#FFF3E0', borderRadius: 999, padding: '1px 6px' }}>官方</span>
@@ -2091,13 +2091,13 @@ export default function Admin() {
                         <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#C62828', background: '#FFEBEE', borderRadius: 999, padding: '1px 6px' }}>命中敏感词</span>
                       )}
                     </div>
-                    <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                       {m.department || '—'} · {new Date(m.created_at).toLocaleString('zh-CN')}
                     </div>
                   </div>
                   <button
                     className="btn btn-outline"
-                    style={{ width: 'auto', padding: '6px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                    style={{ width: 'auto', padding: '6px 10px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                     onClick={() => handleDeleteDanmaku(m)}
                   >删除</button>
                 </div>
@@ -2120,7 +2120,7 @@ export default function Admin() {
             }}
           >
             <h4 style={{ fontSize: 15, marginBottom: 8, color: '#C62828' }}>🧹 活动数据重置</h4>
-            <p style={{ fontSize: 12, color: '#777', lineHeight: 1.7, marginBottom: 10 }}>
+            <p style={{ fontSize: 13, color: '#777', lineHeight: 1.7, marginBottom: 10 }}>
               试玩/彩排结束后使用，让正式活动从 0 分开始。会保留员工名单与角色、活动公告、积分预算上限。
             </p>
 
@@ -2138,16 +2138,16 @@ export default function Admin() {
                   ['弹幕', `${fmtCount(resetPreview.danmaku)} 条`]
                 ].map(([label, value]) => (
                   <div key={label} style={{ background: '#fff', borderRadius: 8, padding: '8px 10px', border: '1px solid #F5DCDC' }}>
-                    <div style={{ fontSize: 11, color: '#999', marginBottom: 2 }}>{label}</div>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginBottom: 2 }}>{label}</div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: '#333' }}>{value}</div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>正在读取统计...</p>
+              <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>正在读取统计...</p>
             )}
 
-            <div style={{ padding: 10, background: '#FFF3E0', borderRadius: 8, fontSize: 12, color: '#B26A00', lineHeight: 1.6, marginBottom: 10 }}>
+            <div style={{ padding: 10, background: '#FFF3E0', borderRadius: 8, fontSize: 13, color: '#B26A00', lineHeight: 1.6, marginBottom: 10 }}>
               ⚠️ 此操作不可恢复：员工积分归 0、签到状态清空、所有拍品、游戏记录和弹幕删除，大屏回到待机。建议先在「积分记录」导出备份。
             </div>
 
@@ -2184,16 +2184,16 @@ export default function Admin() {
           <button className="btn btn-primary" onClick={handleRefreshRanking}>
             🔄 重算排行榜字段
           </button>
-          <p style={{ fontSize: 12, color: '#999', marginTop: 6, lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: '#6B7280', marginTop: 6, lineHeight: 1.6 }}>
             仅重算数据库里的排名缓存字段，平时无需点击；查看实时名次请到「员工管理」，那里就是实时积分排名。
           </p>
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>💴 数钱大作战</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 10 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 10 }}>
               已整合为正式版：在「热场游戏」中创建并发起，员工从首页进入，大屏打开 /display（展示账号）
               或 /stage（仅游戏）。原型页 /money-demo 与 /stage-demo 仍保留，可用于演示或回滚。
             </p>
-            <div style={{ padding: 10, background: '#E8F5E9', borderRadius: 8, fontSize: 12, color: '#2A7F72', lineHeight: 1.7, marginBottom: 10 }}>
+            <div style={{ padding: 10, background: '#E8F5E9', borderRadius: 8, fontSize: 13, color: '#2A7F72', lineHeight: 1.7, marginBottom: 10 }}>
               展示账号：<b>DISPLAY01</b>（现场大屏）<br />
               用该工号在大屏设备登录后会自动进入 /display，只读展示游戏与拍卖，不计积分、不参与排名。
             </div>
@@ -2205,7 +2205,7 @@ export default function Admin() {
                 style={{
                   flex: 1,
                   padding: 10,
-                  background: '#FF6B35',
+                  background: '#C2410C',
                   color: 'white',
                   borderRadius: 8,
                   textAlign: 'center',
@@ -2237,7 +2237,7 @@ export default function Admin() {
 
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>📥 导入员工名单</h4>
-            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 8 }}>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 8 }}>
               每行一人，格式：工号,姓名,部门,角色。
               角色可填 admin / gamemaster / employee，也可填 管理员 / 关主 / 员工。
               已存在的工号只更新姓名、部门、角色，不影响积分和签到状态。
@@ -2246,7 +2246,7 @@ export default function Admin() {
             <textarea
               className="input"
               rows={6}
-              style={{ resize: 'vertical', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.6 }}
+              style={{ resize: 'vertical', fontFamily: 'monospace', fontSize: 13, lineHeight: 1.6 }}
               placeholder={'EMP006,周七,财务部,employee\nEMP007,孙八,市场部,gamemaster'}
               value={importText}
               onChange={(e) => handleImportTextChange(e.target.value)}
@@ -2283,7 +2283,7 @@ export default function Admin() {
             </div>
 
             {importPreview.errors.length > 0 && (
-              <div style={{ marginTop: 8, fontSize: 12, color: '#E63946', lineHeight: 1.6 }}>
+              <div style={{ marginTop: 8, fontSize: 13, color: '#E63946', lineHeight: 1.6 }}>
                 {importPreview.errors.slice(0, 5).map((err, i) => (
                   <div key={i}>{err}</div>
                 ))}
@@ -2294,7 +2294,7 @@ export default function Admin() {
             )}
 
             {importPreview.rows.length > 0 && importPreview.errors.length === 0 && (
-              <div style={{ marginTop: 8, fontSize: 12, color: '#16A34A' }}>
+              <div style={{ marginTop: 8, fontSize: 13, color: '#16A34A' }}>
                 已解析 {importPreview.rows.length} 人，可导入
               </div>
             )}
@@ -2320,7 +2320,7 @@ export default function Admin() {
             >导出 CSV</button>
           </div>
 
-          <div style={{ padding: '8px 12px', fontSize: 12, color: '#999' }}>
+          <div style={{ padding: '8px 12px', fontSize: 13, color: '#6B7280' }}>
             共 {filteredRecords.length} 条记录（最多显示最近 1000 条）
           </div>
 
@@ -2330,7 +2330,7 @@ export default function Admin() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 500, fontSize: 14 }}>
                     {r.employees?.name || '未知'}
-                    <span style={{ fontSize: 11, marginLeft: 6, color: '#999' }}>
+                    <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>
                       {r.employees?.employee_no}
                     </span>
                     <span
@@ -2338,26 +2338,26 @@ export default function Admin() {
                         marginLeft: 8,
                         fontSize: 13,
                         fontWeight: 600,
-                        color: r.points >= 0 ? '#2A9D8F' : '#E63946'
+                        color: r.points >= 0 ? '#0F7B5F' : '#E63946'
                       }}
                     >
                       {r.points >= 0 ? '+' : ''}{r.points}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
                     {TYPE_LABEL[r.point_type] || r.point_type}
                     {r.reference ? ` · ${r.reference}` : ''}
                     {r.operator ? ` · 操作人 ${r.operator}` : ''}
                     {r.remark ? ` · ${r.remark}` : ''}
                   </div>
-                  <div style={{ fontSize: 11, color: '#bbb', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                     {new Date(r.created_at).toLocaleString('zh-CN')}
                   </div>
                 </div>
               </div>
             ))}
             {filteredRecords.length === 0 && (
-              <p style={{ textAlign: 'center', color: '#999', padding: 20 }}>暂无记录</p>
+              <p style={{ textAlign: 'center', color: '#6B7280', padding: 20 }}>暂无记录</p>
             )}
           </div>
         </>
@@ -2369,7 +2369,7 @@ export default function Admin() {
 function BudgetItem({ label, value, color = '#333' }) {
   return (
     <div style={{ background: '#fafafa', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-      <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: 22, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums' }}>
         {Number(value || 0).toLocaleString('zh-CN')}
       </div>
@@ -2397,7 +2397,7 @@ function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
             width: 'auto',
             padding: compact ? '5px 12px' : '9px 18px',
             fontSize: compact ? 12 : 14,
-            background: mode === o.key ? '#FF6B35' : '#f0f0f0',
+            background: mode === o.key ? '#C2410C' : '#f0f0f0',
             color: mode === o.key ? 'white' : '#333',
             borderRadius: 999,
             fontWeight: 600,
@@ -2426,13 +2426,13 @@ function CountdownControls({ item, onStart, onCancel }) {
 
   return (
     <div style={{ marginTop: 12, padding: '10px 12px', background: '#fafafa', borderRadius: 10, border: '1px solid #f0f0f0' }}>
-      <div style={{ fontSize: 12, color: '#999', marginBottom: 8 }}>⏱ 自动截标时长</div>
+      <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 8 }}>⏱ 自动截标时长</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(30)}>30 秒</button>
         <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(60)}>1 分钟</button>
         <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(120)}>2 分钟</button>
         <span style={{ width: 1, height: 20, background: '#e5e5e5' }} />
-        <span style={{ fontSize: 13, color: '#666' }}>自定义</span>
+        <span style={{ fontSize: 13, color: '#5A6069' }}>自定义</span>
         <input
           type="number"
           min="0.1"
@@ -2449,7 +2449,7 @@ function CountdownControls({ item, onStart, onCancel }) {
             textAlign: 'center'
           }}
         />
-        <span style={{ fontSize: 13, color: '#666' }}>分钟</span>
+        <span style={{ fontSize: 13, color: '#5A6069' }}>分钟</span>
         <button
           className="btn"
           disabled={!valid}
@@ -2460,7 +2460,7 @@ function CountdownControls({ item, onStart, onCancel }) {
           <button className="btn btn-outline" style={smallBtn} onClick={onCancel}>取消自动截标</button>
         )}
       </div>
-      <div style={{ fontSize: 11, color: valid ? '#999' : '#d33', marginTop: 6 }}>
+      <div style={{ fontSize: 11, color: valid ? '#6B7280' : '#d33', marginTop: 6 }}>
         {valid ? `= ${hint}` : hint}
       </div>
     </div>

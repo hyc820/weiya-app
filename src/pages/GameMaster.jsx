@@ -193,12 +193,12 @@ export default function GameMaster() {
               </button>
 
               {isWeChat && (
-                <div style={{ marginTop: 12, padding: 10, background: '#FFF4E5', borderRadius: 8, fontSize: 12, color: '#A66300', lineHeight: 1.6 }}>
+                <div style={{ marginTop: 12, padding: 10, background: '#FFF4E5', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
                   微信内无法调用相机。请点右上角 ⋯ 选择「在浏览器打开」后再扫码；也可直接输入工号。
                 </div>
               )}
 
-              <div style={{ textAlign: 'center', margin: '16px 0', color: '#999' }}>— 或手动输入 —</div>
+              <div style={{ textAlign: 'center', margin: '16px 0', color: '#6B7280' }}>— 或手动输入 —</div>
               <input
                 className="input"
                 placeholder="工号，如 EMP001"
@@ -210,7 +210,7 @@ export default function GameMaster() {
               <button className="btn btn-outline" style={{ marginTop: 12 }} onClick={handleSearch}>
                 查询员工
               </button>
-              <p style={{ marginTop: 12, fontSize: 12, color: '#999' }}>
+              <p style={{ marginTop: 12, fontSize: 13, color: '#6B7280' }}>
                 💡 首次使用相机需要授权，扫码枪也可直接扫描填入
               </p>
             </>
@@ -234,17 +234,17 @@ export default function GameMaster() {
               <div style={{ fontSize: 36, marginRight: 12 }}>👤</div>
               <div>
                 <div style={{ fontSize: 18, fontWeight: 600 }}>{target.name}</div>
-                <div style={{ color: '#666' }}>{target.department} · {target.employee_no}</div>
+                <div style={{ color: '#5A6069' }}>{target.department} · {target.employee_no}</div>
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontSize: 12, color: '#999' }}>目前积分</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#FF6B35' }}>{target.current_points}</div>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>目前积分</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#C2410C' }}>{target.current_points}</div>
               </div>
               <div>
-                <div style={{ fontSize: 12, color: '#999' }}>可用积分</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#16C79A' }}>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>可用积分</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#0F7B5F' }}>
                   {target.current_points - target.locked_points}
                 </div>
               </div>
@@ -285,9 +285,9 @@ export default function GameMaster() {
 
           {assignedGame && (
             <div className="card" style={{ background: '#F3E8FF', border: '1px solid #E9D5FF' }}>
-              <div style={{ fontSize: 12, color: '#7C3AED', fontWeight: 600 }}>本关主负责游戏</div>
+              <div style={{ fontSize: 13, color: '#7C3AED', fontWeight: 600 }}>本关主负责游戏</div>
               <div style={{ fontSize: 22, fontWeight: 800, color: '#6D28D9', marginTop: 2 }}>{assignedGame.name}</div>
-              <div style={{ fontSize: 12, color: '#8B5CF6', marginTop: 2 }}>直接选择下方加分档位，无需再选游戏</div>
+              <div style={{ fontSize: 13, color: '#8B5CF6', marginTop: 2 }}>直接选择下方加分档位，无需再选游戏</div>
             </div>
           )}
 
@@ -298,7 +298,7 @@ export default function GameMaster() {
               <div className="card">
                 <h3 style={{ marginBottom: 12 }}>
                   {activeGame.name} · 选择加分
-                  <span style={{ fontSize: 12, color: '#999', fontWeight: 400, marginLeft: 8 }}>已参加 {used}/2</span>
+                  <span style={{ fontSize: 13, color: '#6B7280', fontWeight: 400, marginLeft: 8 }}>已参加 {used}/2</span>
                 </h3>
                 <div className="btn-grid">
                   {activeGame.options.map((o) => (
@@ -313,7 +313,7 @@ export default function GameMaster() {
                   ))}
                 </div>
                 {done && (
-                  <p style={{ fontSize: 12, color: '#999', marginTop: 8 }}>本员工该项目已完成 2 次，不可再加分。</p>
+                  <p style={{ fontSize: 13, color: '#6B7280', marginTop: 8 }}>本员工该项目已完成 2 次，不可再加分。</p>
                 )}
               </div>
             )
@@ -327,24 +327,24 @@ export default function GameMaster() {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 500, fontSize: 14 }}>
                       {rec.game_name}
-                      <span style={{ color: '#2A9D8F', fontWeight: 600, marginLeft: 8 }}>
+                      <span style={{ color: '#0F7B5F', fontWeight: 600, marginLeft: 8 }}>
                         +{rec.points}
                       </span>
                     </div>
-                    <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                       {new Date(rec.created_at).toLocaleString('zh-CN')} · 操作人 {rec.operator}
                     </div>
                   </div>
                   {canRevoke(rec) ? (
                     <button
                       className="btn btn-outline"
-                      style={{ width: 'auto', padding: '6px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                      style={{ width: 'auto', padding: '6px 10px', fontSize: 13, color: '#E63946', borderColor: '#E63946' }}
                       onClick={() => handleRevoke(rec)}
                     >
                       撤销
                     </button>
                   ) : (
-                    <span style={{ fontSize: 12, color: '#bbb' }}>需管理员撤销</span>
+                    <span style={{ fontSize: 13, color: '#6B7280' }}>需管理员撤销</span>
                   )}
                 </div>
               ))}

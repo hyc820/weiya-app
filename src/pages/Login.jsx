@@ -27,8 +27,9 @@ export default function Login() {
   }
 
   return (
-    <div className="app-container" style={{ background: 'linear-gradient(135deg, #FF6B35, #FF8F5E)' }}>
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 24px' }}>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #c2410c, #9c3408)' }}>
+      <div className="app-container" style={{ background: 'transparent', paddingBottom: 0 }}>
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 24px' }}>
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
           <div style={{ fontSize: 60, marginBottom: 16 }}>🎉</div>
           <h1 style={{ color: 'white', fontSize: 28, marginBottom: 8 }}>2027尾牙</h1>
@@ -58,7 +59,7 @@ export default function Login() {
               <button
                 type="button"
                 className="btn btn-secondary"
-                style={{ width: 'auto', padding: '4px 10px', fontSize: 12 }}
+                style={{ width: 'auto', padding: '4px 10px', fontSize: 13 }}
                 onClick={logout}
               >退出</button>
             </div>
@@ -66,7 +67,7 @@ export default function Login() {
 
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', marginBottom: 8, color: '#666', fontSize: 14 }}>请输入您的工号</label>
+              <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的工号</label>
               <input
                 className="input"
                 placeholder="例如：EMP001"
@@ -81,11 +82,12 @@ export default function Login() {
             <button className="btn btn-primary" type="submit">登 录</button>
           </form>
 
-          <p style={{ textAlign: 'center', color: '#999', fontSize: 12, marginTop: 16 }}>
+          <p style={{ textAlign: 'center', color: '#6B7280', fontSize: 13, marginTop: 16 }}>
             {employee
               ? '直接输入其他工号登录，会切换当前账号'
               : '工号由管理员提前导入，如有问题请联系管理员'}
           </p>
+        </div>
         </div>
       </div>
     </div>
