@@ -40,9 +40,12 @@ export default function Display() {
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [showControls, setShowControls] = useState(false)
+  const [danmakuMode, setDanmakuMode] = useState('off')
+  const [danmakuList, setDanmakuList] = useState([])
 
   const offsetRef = useRef(0)
   const hideTimerRef = useRef(null)
+  const danmakuAfterRef = useRef(null)
 
   // 轮询现场数据与大屏模式
   useEffect(() => {
@@ -54,12 +57,17 @@ export default function Display() {
         await db.autoSettleExpiredAuctions().catch(() => {})
 
         const s = await db.getCurrentGameSession()
-        const [a, m] = await Promise.all([db.getDisplayAuction(), db.getDisplayMode()])
+        const [a, m, dm] = await Promise.all([
+          db.getDisplayAuction(),
+          db.getDisplayMode(),
+          db.getDanmakuMode().catch(() => 'off')
+        ])
         if (cancelled) return
 
         setSession(s)
         setAuction(a || { mode: 'none' })
         setMode(m)
+        setDanmakuMode(dm)
 
         if (s) {
           offsetRef.current = new Date(s.server_now).getTime() - Date.now()
@@ -86,6 +94,33 @@ export default function Display() {
 
     load()
     const timer = setInterval(load, 1500)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [])
+
+  // 弹幕增量拉取：2 秒一次
+  useEffect(() => {
+    let cancelled = false
+
+    const loadDanmaku = async () => {
+      try {
+        const rows = await db.getDanmaku(danmakuAfterRef.current, 50)
+        if (cancelled || !rows.length) return
+        danmakuAfterRef.current = Number(rows[rows.length - 1].id)
+        setDanmakuList((prev) => {
+          const map = new Map(prev.map((m) => [m.id, m]))
+          rows.forEach((r) => map.set(r.id, r))
+          return [...map.values()].sort((a, b) => a.id - b.id).slice(-80)
+        })
+      } catch {
+        // 网络抖动时保留上一帧
+      }
+    }
+
+    loadDanmaku()
+    const timer = setInterval(loadDanmaku, 2000)
     return () => {
       cancelled = true
       clearInterval(timer)
@@ -121,6 +156,22 @@ export default function Display() {
       document.documentElement.requestFullscreen?.()
     } else {
       document.exitFullscreen?.()
+    }
+  }
+
+  const DANMAKU_ORDER = ['off', 'top', 'bottom', 'full']
+  const DANMAKU_LABEL = { off: '关闭', top: '顶部', bottom: '底部', full: '全屏' }
+
+  const cycleDanmaku = async () => {
+    if (!employee?.id) return
+    const next = DANMAKU_ORDER[(DANMAKU_ORDER.indexOf(danmakuMode) + 1) % DANMAKU_ORDER.length]
+    setDanmakuMode(next)
+    setModeError('')
+    try {
+      await db.setDanmakuMode(employee.id, next)
+    } catch (e) {
+      setModeError(e.message || '弹幕切换失败')
+      setTimeout(() => setModeError(''), 3000)
     }
   }
 
@@ -314,6 +365,38 @@ export default function Display() {
           background: transparent;
           border: 1px solid rgba(255,255,255,.18);
         }
+        .dm-layer {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          overflow: hidden;
+          z-index: 15;
+        }
+        .dm-item {
+          position: absolute;
+          left: 100%;
+          white-space: nowrap;
+          padding: .5vh 1.1vw;
+          border-radius: 999px;
+          background: rgba(0,0,0,.34);
+          border: 1px solid rgba(255,255,255,.13);
+          backdrop-filter: blur(4px);
+          font-size: clamp(15px, 1.45vw, 30px);
+          font-weight: 700;
+          color: #fff;
+          text-shadow: 0 1px 6px rgba(0,0,0,.7);
+          animation-name: dm-scroll;
+          animation-timing-function: linear;
+          animation-fill-mode: forwards;
+          will-change: transform;
+        }
+        .dm-sender {
+          color: #FFD166;
+        }
+        @keyframes dm-scroll {
+          from { transform: translateX(0); }
+          to { transform: translateX(calc(-100vw - 100%)); }
+        }
         @keyframes dp-fade {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
@@ -369,12 +452,15 @@ export default function Display() {
         </div>
       )}
 
+      <DanmakuLayer mode={danmakuMode} messages={danmakuList} />
+
       <div className={`dp-controls ${showControls ? '' : 'hidden'}`}>
         <span style={{ fontSize: 11, opacity: .45, marginRight: 4 }}>大屏画面</span>
         <button className={`dp-cbtn ${mode === 'idle' ? 'active' : ''}`} onClick={() => changeMode('idle')}>待机</button>
         <button className={`dp-cbtn ${mode === 'game' ? 'active' : ''}`} onClick={() => changeMode('game')}>游戏</button>
         <button className={`dp-cbtn ${mode === 'auction' ? 'active' : ''}`} onClick={() => changeMode('auction')}>拍卖</button>
         <button className={`dp-cbtn ${mode === 'photos' ? 'active' : ''}`} onClick={() => changeMode('photos')}>照片墙</button>
+        <button className="dp-cbtn ghost" onClick={cycleDanmaku}>弹幕：{DANMAKU_LABEL[danmakuMode]}</button>
         <button className="dp-cbtn ghost" onClick={toggleFullscreen}>全屏</button>
         <button className="dp-cbtn ghost" onClick={switchAccount}>切换账号</button>
       </div>
@@ -384,6 +470,43 @@ export default function Display() {
           {modeError}
         </div>
       )}
+    </div>
+  )
+}
+
+function DanmakuLayer({ mode, messages }) {
+  if (!mode || mode === 'off' || !messages.length) return null
+
+  const layouts = {
+    full: { lanes: 15, start: 7, end: 90, count: 28 },
+    top: { lanes: 9, start: 7, end: 40, count: 15 },
+    bottom: { lanes: 9, start: 57, end: 84, count: 15 }
+  }
+  const cfg = layouts[mode] || layouts.full
+  const gap = (cfg.end - cfg.start) / Math.max(1, cfg.lanes - 1)
+  const visible = messages.slice(-cfg.count)
+
+  return (
+    <div className="dm-layer">
+      {visible.map((m) => {
+        const n = Number(m.id) || 0
+        const lane = n % cfg.lanes
+        const slot = Math.floor(n / cfg.lanes) % 6
+        const dur = 16 + Math.min(12, Array.from(m.content || '').length * 0.35)
+        return (
+          <div
+            key={m.id}
+            className="dm-item"
+            style={{
+              top: `${cfg.start + lane * gap}%`,
+              animationDuration: `${dur}s`,
+              animationDelay: `${slot * 0.9}s`
+            }}
+          >
+            <span className="dm-sender">{m.name}：</span>{m.content}
+          </div>
+        )
+      })}
     </div>
   )
 }

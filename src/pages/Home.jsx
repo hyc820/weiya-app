@@ -153,6 +153,7 @@ export default function Home() {
         <button className="btn btn-secondary" onClick={() => navigate('/auction')}>🎁 竞标中心</button>
         <button className="btn btn-secondary" onClick={() => navigate('/game')}>🎮 闯关游戏</button>
         <button className="btn btn-secondary" onClick={() => navigate('/announcement')}>📢 活动公告</button>
+        <button className="btn btn-secondary" onClick={() => navigate('/danmaku')}>💬 现场弹幕</button>
         <button className="btn btn-secondary" onClick={() => navigate('/my-bids')}>📋 我的出价</button>
         <button className="btn btn-secondary" onClick={() => navigate('/winners')}>🎉 得标结果</button>
       </div>

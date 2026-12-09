@@ -6,7 +6,7 @@ import path from 'node:path'
 const routes = [
   'login', 'points', 'my-qr', 'game', 'game-master', 'auction', 'bid',
   'my-bids', 'winners', 'announcement', 'admin', 'money-game', 'stage',
-  'display', 'money-demo', 'stage-demo'
+  'display', 'money-demo', 'stage-demo', 'danmaku'
 ]
 
 for (const out of ['dist', 'docs']) {

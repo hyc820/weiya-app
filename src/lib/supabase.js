@@ -482,5 +482,91 @@ export const db = {
     })
     if (error) throw error
     return data || {}
+  },
+
+  // ===== 现场弹幕 =====
+
+  // 发送弹幕（单条最多 50 字，同一员工 3 秒限频）
+  sendDanmaku: async (employeeId, content) => {
+    const { data, error } = await supabase.rpc('send_danmaku', {
+      p_employee_id: employeeId,
+      p_content: content
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 增量拉取弹幕：afterId 为空时返回最近 limit 条
+  getDanmaku: async (afterId = null, limit = 50) => {
+    const { data, error } = await supabase.rpc('get_danmaku', {
+      p_after_id: afterId,
+      p_limit: limit
+    })
+    if (error) throw error
+    return data || []
+  },
+
+  // 大屏弹幕模式：off / top / bottom / full
+  getDanmakuMode: async () => {
+    const { data, error } = await supabase.rpc('get_danmaku_mode')
+    if (error) throw error
+    return ['off', 'top', 'bottom', 'full'].includes(data) ? data : 'off'
+  },
+
+  // 切换大屏弹幕模式（管理员或展示账号）
+  setDanmakuMode: async (operatorId, mode) => {
+    const { data, error } = await supabase.rpc('set_danmaku_mode', {
+      p_mode: mode,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员弹幕列表（最近 200 条）
+  getDanmakuAdmin: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_danmaku_admin', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data || []
+  },
+
+  // 管理员删除单条弹幕
+  deleteDanmaku: async (id, operatorId) => {
+    const { data, error } = await supabase.rpc('delete_danmaku', {
+      p_id: id,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员清空全部弹幕
+  clearDanmaku: async (operatorId) => {
+    const { data, error } = await supabase.rpc('clear_danmaku', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员读取弹幕设置（模式 + 敏感词）
+  getDanmakuSettings: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_danmaku_settings', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data || { mode: 'off', words: '' }
+  },
+
+  // 管理员保存敏感词库
+  setDanmakuBlockedWords: async (operatorId, words) => {
+    const { data, error } = await supabase.rpc('set_danmaku_blocked_words', {
+      p_operator_id: operatorId,
+      p_words: words
+    })
+    if (error) throw error
+    return data
   }
 }

@@ -109,6 +109,12 @@ export default function Admin() {
   // ===== 展示大屏遥控 =====
   const [displayMode, setDisplayMode] = useState('idle')
   const [screenBusy, setScreenBusy] = useState(false)
+
+  // ===== 弹幕管理 =====
+  const [danmakuMode, setDanmakuMode] = useState('off')
+  const [danmakuList, setDanmakuList] = useState([])
+  const [danmakuWords, setDanmakuWords] = useState('')
+  const [danmakuBusy, setDanmakuBusy] = useState(false)
   const [gameForm, setGameForm] = useState({
     title: '数钱大作战',
     duration: 30,
@@ -143,12 +149,20 @@ export default function Admin() {
     photos: '照片墙'
   }
 
+  const DANMAKU_LABEL = {
+    off: '关闭',
+    top: '顶部',
+    bottom: '底部',
+    full: '全屏'
+  }
+
   const TABS = [
     { key: 'employees', icon: '👥', label: '员工管理', desc: '积分调整、名单' },
     { key: 'items', icon: '🎁', label: '商品管理', desc: '新增、结标、删除' },
     { key: 'budget', icon: '💰', label: '积分预算', desc: '上限、发放统计' },
     { key: 'games', icon: '🎮', label: '游戏记录', desc: '撤销加分' },
     { key: 'announcements', icon: '📢', label: '活动公告', desc: '编辑、隐藏' },
+    { key: 'danmaku', icon: '💬', label: '弹幕管理', desc: '模式、删单条、清空' },
     { key: 'money', icon: '💴', label: '热场游戏', desc: '发起、结算数钱' },
     { key: 'tools', icon: '🛠️', label: '维护工具', desc: '刷新排名、导入' },
     { key: 'records', icon: '📋', label: '积分记录', desc: '流水查询、导出' }
@@ -162,6 +176,7 @@ export default function Admin() {
     if (key === 'records') loadRecords()
     if (key === 'games') loadGameRecords()
     if (key === 'announcements') loadAnnouncements()
+    if (key === 'danmaku') loadDanmakuAdmin(true)
     if (key === 'money') loadGameAdmin()
     if (key === 'tools') loadResetPreview()
   }
@@ -219,6 +234,77 @@ export default function Admin() {
       loadDisplayMode()
     } finally {
       setScreenBusy(false)
+    }
+  }
+
+  // ===== 弹幕管理 =====
+  const loadDanmakuAdmin = async (withWords = false) => {
+    try {
+      if (withWords) {
+        const s = await db.getDanmakuSettings(employee.id)
+        setDanmakuWords(s.words || '')
+      }
+      const [m, list] = await Promise.all([
+        db.getDanmakuMode(),
+        db.getDanmakuAdmin(employee.id)
+      ])
+      setDanmakuMode(m)
+      setDanmakuList(list)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== 'danmaku') return
+    loadDanmakuAdmin(true)
+    const timer = setInterval(() => loadDanmakuAdmin(false), 3000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  const switchDanmaku = async (next) => {
+    if (danmakuBusy) return
+    setDanmakuBusy(true)
+    try {
+      await db.setDanmakuMode(employee.id, next)
+      setDanmakuMode(next)
+      showMsg(`✅ 大屏弹幕：${DANMAKU_LABEL[next]}`)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    } finally {
+      setDanmakuBusy(false)
+    }
+  }
+
+  const handleDeleteDanmaku = async (m) => {
+    if (!confirm(`确认删除「${m.name}：${m.content}」？`)) return
+    try {
+      const msg = await db.deleteDanmaku(m.id, employee.id)
+      showMsg('✅ ' + msg)
+      loadDanmakuAdmin(false)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleClearDanmaku = async () => {
+    if (!confirm('确认清空全部弹幕？此操作不可恢复。')) return
+    try {
+      const msg = await db.clearDanmaku(employee.id)
+      showMsg('✅ ' + msg)
+      loadDanmakuAdmin(false)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleSaveDanmakuWords = async () => {
+    try {
+      const msg = await db.setDanmakuBlockedWords(employee.id, danmakuWords)
+      showMsg('✅ ' + msg)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
     }
   }
 
@@ -1796,6 +1882,92 @@ export default function Admin() {
         </div>
       )}
 
+      {/* 弹幕管理 */}
+      {tab === 'danmaku' && (
+        <>
+          <div className="card">
+            <h4 style={{ fontSize: 15, marginBottom: 6 }}>🖥️ 大屏显示方式</h4>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 10 }}>
+              切换后大屏 1.5 秒内生效，大屏底部「弹幕」按钮也可以循环切换。
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {['off', 'top', 'bottom', 'full'].map((key) => (
+                <button
+                  key={key}
+                  className="btn"
+                  disabled={danmakuBusy}
+                  onClick={() => switchDanmaku(key)}
+                  style={{
+                    padding: 12,
+                    fontSize: 14,
+                    background: danmakuMode === key ? '#FF6B35' : '#f3f3f5',
+                    color: danmakuMode === key ? '#fff' : '#333'
+                  }}
+                >
+                  {DANMAKU_LABEL[key]}
+                </button>
+              ))}
+            </div>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginTop: 10 }}>
+              关闭不显示；顶部 / 底部只在上 / 下方滚动；全屏整屏滚动。
+            </p>
+          </div>
+
+          <div className="card">
+            <h4 style={{ fontSize: 15, marginBottom: 6 }}>🚫 敏感词库</h4>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 8 }}>
+              每行一个词，或用逗号分隔；命中的弹幕会被服务端拒绝。留空表示不过滤。
+            </p>
+            <textarea
+              className="input"
+              rows={5}
+              style={{ resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.6 }}
+              value={danmakuWords}
+              placeholder={'例如：\n不文明词1\n不文明词2'}
+              onChange={(e) => setDanmakuWords(e.target.value)}
+            />
+            <button
+              className="btn btn-primary"
+              style={{ marginTop: 10, padding: 10, fontSize: 14 }}
+              onClick={handleSaveDanmakuWords}
+            >保存敏感词库</button>
+          </div>
+
+          <div className="card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <h4 style={{ fontSize: 15 }}>💬 最新弹幕（{danmakuList.length}）</h4>
+              <button
+                className="btn"
+                style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: '#E63946', color: '#fff' }}
+                onClick={handleClearDanmaku}
+              >清空全部</button>
+            </div>
+            {danmakuList.length === 0 ? (
+              <p style={{ textAlign: 'center', color: '#999', padding: 20 }}>还没有弹幕</p>
+            ) : (
+              danmakuList.map((m) => (
+                <div className="list-item" key={m.id} style={{ alignItems: 'flex-start' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, lineHeight: 1.5 }}>
+                      <span style={{ color: '#FF6B35', fontWeight: 600 }}>{m.name}</span>
+                      <span style={{ color: '#333' }}>：{m.content}</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
+                      {m.department || '—'} · {new Date(m.created_at).toLocaleString('zh-CN')}
+                    </div>
+                  </div>
+                  <button
+                    className="btn btn-outline"
+                    style={{ width: 'auto', padding: '6px 10px', fontSize: 12, color: '#E63946', borderColor: '#E63946' }}
+                    onClick={() => handleDeleteDanmaku(m)}
+                  >删除</button>
+                </div>
+              ))
+            )}
+          </div>
+        </>
+      )}
+
       {/* 工具 */}
       {tab === 'tools' && (
         <div className="card">
@@ -1823,7 +1995,8 @@ export default function Admin() {
                   ['热场游戏', `${fmtCount(resetPreview.game_sessions)} 局 / 成绩 ${fmtCount(resetPreview.game_scores)} 条`],
                   ['拍品', `${fmtCount(resetPreview.auction_items)} 件（试拍 ${fmtCount(resetPreview.trial_items)} 件）`],
                   ['出价记录', `${fmtCount(resetPreview.auction_bids)} 条 / 流水 ${fmtCount(resetPreview.auction_bid_logs)} 条`],
-                  ['得标记录', `${fmtCount(resetPreview.auction_winners)} 条`]
+                  ['得标记录', `${fmtCount(resetPreview.auction_winners)} 条`],
+                  ['弹幕', `${fmtCount(resetPreview.danmaku)} 条`]
                 ].map(([label, value]) => (
                   <div key={label} style={{ background: '#fff', borderRadius: 8, padding: '8px 10px', border: '1px solid #F5DCDC' }}>
                     <div style={{ fontSize: 11, color: '#999', marginBottom: 2 }}>{label}</div>
@@ -1836,7 +2009,7 @@ export default function Admin() {
             )}
 
             <div style={{ padding: 10, background: '#FFF3E0', borderRadius: 8, fontSize: 12, color: '#B26A00', lineHeight: 1.6, marginBottom: 10 }}>
-              ⚠️ 此操作不可恢复：员工积分归 0、签到状态清空、所有拍品和游戏记录删除，大屏回到待机。建议先在「积分记录」导出备份。
+              ⚠️ 此操作不可恢复：员工积分归 0、签到状态清空、所有拍品、游戏记录和弹幕删除，大屏回到待机。建议先在「积分记录」导出备份。
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

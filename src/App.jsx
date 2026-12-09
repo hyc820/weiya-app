@@ -4,6 +4,7 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import MyPoints from './pages/MyPoints'
 import MyQR from './pages/MyQR'
+import Danmaku from './pages/Danmaku'
 import Game from './pages/Game'
 import GameMaster from './pages/GameMaster'
 import Auction from './pages/Auction'
@@ -59,6 +60,7 @@ export default function App() {
       <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
       <Route path="/points" element={<ProtectedRoute><MyPoints /></ProtectedRoute>} />
       <Route path="/my-qr" element={<ProtectedRoute><MyQR /></ProtectedRoute>} />
+      <Route path="/danmaku" element={<ProtectedRoute><Danmaku /></ProtectedRoute>} />
       <Route path="/game" element={<ProtectedRoute><Game /></ProtectedRoute>} />
       <Route path="/game-master" element={<GameMasterRoute><GameMaster /></GameMasterRoute>} />
       <Route path="/auction" element={<ProtectedRoute><Auction /></ProtectedRoute>} />
