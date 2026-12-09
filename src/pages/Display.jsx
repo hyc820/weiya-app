@@ -48,6 +48,11 @@ export default function Display() {
   const hideTimerRef = useRef(null)
   const danmakuAfterRef = useRef(null)
   const danmakuVersionRef = useRef(null)
+  const danmakuModeRef = useRef('off')
+
+  useEffect(() => {
+    danmakuModeRef.current = danmakuMode
+  }, [danmakuMode])
 
   // 轮询现场数据与大屏模式
   useEffect(() => {
@@ -182,9 +187,9 @@ export default function Display() {
   const DANMAKU_ORDER = ['off', 'top', 'bottom', 'full']
   const DANMAKU_LABEL = { off: '关闭', top: '顶部', bottom: '底部', full: '全屏' }
 
-  const cycleDanmaku = async () => {
+  const applyDanmaku = async (next) => {
     if (!employee?.id) return
-    const next = DANMAKU_ORDER[(DANMAKU_ORDER.indexOf(danmakuMode) + 1) % DANMAKU_ORDER.length]
+    danmakuModeRef.current = next
     setDanmakuMode(next)
     setModeError('')
     try {
@@ -193,6 +198,11 @@ export default function Display() {
       setModeError(e.message || '弹幕切换失败')
       setTimeout(() => setModeError(''), 3000)
     }
+  }
+
+  const cycleDanmaku = () => {
+    const next = DANMAKU_ORDER[(DANMAKU_ORDER.indexOf(danmakuModeRef.current) + 1) % DANMAKU_ORDER.length]
+    applyDanmaku(next)
   }
 
   const switchAccount = () => {
@@ -214,6 +224,11 @@ export default function Display() {
       if (e.key === '2') changeMode('auction')
       if (e.key === '3') changeMode('photos')
       if (e.key === '0') changeMode('idle')
+      if (e.key === '4') cycleDanmaku()
+      if (e.key === '5') applyDanmaku('off')
+      if (e.key === '6') applyDanmaku('top')
+      if (e.key === '7') applyDanmaku('bottom')
+      if (e.key === '8') applyDanmaku('full')
       if (e.key === 'f' || e.key === 'F') toggleFullscreen()
     }
     window.addEventListener('mousemove', onMove)
@@ -501,7 +516,7 @@ export default function Display() {
         <button className={`dp-cbtn ${mode === 'game' ? 'active' : ''}`} onClick={() => changeMode('game')}>游戏</button>
         <button className={`dp-cbtn ${mode === 'auction' ? 'active' : ''}`} onClick={() => changeMode('auction')}>拍卖</button>
         <button className={`dp-cbtn ${mode === 'photos' ? 'active' : ''}`} onClick={() => changeMode('photos')}>照片墙</button>
-        <button className="dp-cbtn ghost" onClick={cycleDanmaku}>弹幕：{DANMAKU_LABEL[danmakuMode]}</button>
+        <button className="dp-cbtn ghost" onClick={cycleDanmaku} title="快捷键：4 循环切换 / 5 关闭 / 6 顶部 / 7 底部 / 8 全屏">弹幕：{DANMAKU_LABEL[danmakuMode]}</button>
         <button className="dp-cbtn ghost" onClick={toggleFullscreen}>全屏</button>
         <button className="dp-cbtn ghost" onClick={switchAccount}>切换账号</button>
       </div>
