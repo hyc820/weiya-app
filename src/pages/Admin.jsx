@@ -115,6 +115,9 @@ export default function Admin() {
   const [danmakuList, setDanmakuList] = useState([])
   const [danmakuWords, setDanmakuWords] = useState('')
   const [danmakuBusy, setDanmakuBusy] = useState(false)
+  const [officialText, setOfficialText] = useState('')
+  const [danmakuConfig, setDanmakuConfig] = useState({ speed: 1, density: 1 })
+  const [configBusy, setConfigBusy] = useState(false)
   const [gameForm, setGameForm] = useState({
     title: '数钱大作战',
     duration: 30,
@@ -155,6 +158,18 @@ export default function Admin() {
     bottom: '底部',
     full: '全屏'
   }
+
+  const DENSITY_OPTIONS = [
+    { label: '低', value: 0.7 },
+    { label: '标准', value: 1 },
+    { label: '高', value: 1.4 }
+  ]
+
+  const SPEED_OPTIONS = [
+    { label: '慢', value: 0.8 },
+    { label: '标准', value: 1 },
+    { label: '快', value: 1.3 }
+  ]
 
   const TABS = [
     { key: 'employees', icon: '👥', label: '员工管理', desc: '积分调整、名单' },
@@ -241,8 +256,15 @@ export default function Admin() {
   const loadDanmakuAdmin = async (withWords = false) => {
     try {
       if (withWords) {
-        const s = await db.getDanmakuSettings(employee.id)
+        const [s, cfg] = await Promise.all([
+          db.getDanmakuSettings(employee.id),
+          db.getDanmakuConfig()
+        ])
         setDanmakuWords(s.words || '')
+        setDanmakuConfig({
+          speed: Number(cfg.speed) || 1,
+          density: Number(cfg.density) || 1
+        })
       }
       const [m, list] = await Promise.all([
         db.getDanmakuMode(),
@@ -306,6 +328,44 @@ export default function Admin() {
     } catch (e) {
       showMsg('❌ ' + e.message)
     }
+  }
+
+  const handleSendOfficial = async () => {
+    const content = officialText.trim()
+    if (!content) {
+      showMsg('❌ 请输入官方弹幕内容')
+      return
+    }
+    try {
+      await db.sendOfficialDanmaku(employee.id, content)
+      setOfficialText('')
+      showMsg('✅ 官方弹幕已发送')
+      loadDanmakuAdmin(false)
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleSaveDanmakuConfig = async () => {
+    if (configBusy) return
+    setConfigBusy(true)
+    try {
+      await db.setDanmakuConfig(employee.id, danmakuConfig.speed, danmakuConfig.density)
+      showMsg('✅ 大屏弹幕节奏已更新')
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    } finally {
+      setConfigBusy(false)
+    }
+  }
+
+  const blockedWordList = danmakuWords
+    .split(/[,，\n\r]+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean)
+  const isHitBlockedWord = (content) => {
+    const text = (content || '').toLowerCase()
+    return blockedWordList.some((w) => text.includes(w))
   }
 
   // ===== 员工管理 =====
@@ -1886,6 +1946,79 @@ export default function Admin() {
       {tab === 'danmaku' && (
         <>
           <div className="card">
+            <h4 style={{ fontSize: 15, marginBottom: 6 }}>📢 官方高亮弹幕</h4>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 8 }}>
+              以管理员身份发送，大屏金色高亮显示，不受 3 秒限频和敏感词限制。适合「拍卖 1 分钟后开始」等现场通知。
+            </p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 0, marginBottom: 0 }}
+                maxLength={50}
+                placeholder="例如：拍卖 1 分钟后开始"
+                value={officialText}
+                onChange={(e) => setOfficialText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSendOfficial()
+                }}
+              />
+              <button
+                className="btn btn-primary"
+                style={{ width: 'auto', padding: '10px 14px', whiteSpace: 'nowrap' }}
+                onClick={handleSendOfficial}
+              >发送</button>
+            </div>
+          </div>
+
+          <div className="card">
+            <h4 style={{ fontSize: 15, marginBottom: 6 }}>🎚️ 大屏弹幕节奏</h4>
+            <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 10 }}>
+              弹幕多时调低密度、调快速度；冷场时反之。保存后大屏 1.5 秒内生效。
+            </p>
+
+            <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>密度</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
+              {DENSITY_OPTIONS.map((o) => (
+                <button
+                  key={o.label}
+                  className="btn"
+                  onClick={() => setDanmakuConfig((c) => ({ ...c, density: o.value }))}
+                  style={{
+                    padding: 10,
+                    fontSize: 13,
+                    background: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
+                    color: Math.abs(danmakuConfig.density - o.value) < 0.01 ? '#fff' : '#333'
+                  }}
+                >{o.label}</button>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>速度</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
+              {SPEED_OPTIONS.map((o) => (
+                <button
+                  key={o.label}
+                  className="btn"
+                  onClick={() => setDanmakuConfig((c) => ({ ...c, speed: o.value }))}
+                  style={{
+                    padding: 10,
+                    fontSize: 13,
+                    background: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#FF6B35' : '#f3f3f5',
+                    color: Math.abs(danmakuConfig.speed - o.value) < 0.01 ? '#fff' : '#333'
+                  }}
+                >{o.label}</button>
+              ))}
+            </div>
+
+            <button
+              className="btn btn-primary"
+              style={{ padding: 10, fontSize: 14 }}
+              disabled={configBusy}
+              onClick={handleSaveDanmakuConfig}
+            >{configBusy ? '保存中…' : '保存节奏'}</button>
+          </div>
+
+          <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🖥️ 大屏显示方式</h4>
             <p style={{ fontSize: 12, color: '#999', lineHeight: 1.7, marginBottom: 10 }}>
               切换后大屏 1.5 秒内生效，大屏底部「弹幕」按钮也可以循环切换。
@@ -1951,6 +2084,12 @@ export default function Admin() {
                     <div style={{ fontSize: 14, lineHeight: 1.5 }}>
                       <span style={{ color: '#FF6B35', fontWeight: 600 }}>{m.name}</span>
                       <span style={{ color: '#333' }}>：{m.content}</span>
+                      {m.is_highlight && (
+                        <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#B26A00', background: '#FFF3E0', borderRadius: 999, padding: '1px 6px' }}>官方</span>
+                      )}
+                      {isHitBlockedWord(m.content) && (
+                        <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#C62828', background: '#FFEBEE', borderRadius: 999, padding: '1px 6px' }}>命中敏感词</span>
+                      )}
                     </div>
                     <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
                       {m.department || '—'} · {new Date(m.created_at).toLocaleString('zh-CN')}

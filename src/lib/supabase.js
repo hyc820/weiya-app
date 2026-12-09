@@ -520,6 +520,34 @@ export const db = {
     return data || ''
   },
 
+  // 大屏弹幕节奏：speed 滚动速度、density 同时展示数量
+  getDanmakuConfig: async () => {
+    const { data, error } = await supabase.rpc('get_danmaku_config')
+    if (error) throw error
+    return data || { speed: 1, density: 1 }
+  },
+
+  // 管理员保存大屏弹幕节奏
+  setDanmakuConfig: async (operatorId, speed, density) => {
+    const { data, error } = await supabase.rpc('set_danmaku_config', {
+      p_operator_id: operatorId,
+      p_speed: speed,
+      p_density: density
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员发送官方高亮弹幕
+  sendOfficialDanmaku: async (operatorId, content) => {
+    const { data, error } = await supabase.rpc('send_official_danmaku', {
+      p_operator_id: operatorId,
+      p_content: content
+    })
+    if (error) throw error
+    return data
+  },
+
   // 切换大屏弹幕模式（管理员或展示账号）
   setDanmakuMode: async (operatorId, mode) => {
     const { data, error } = await supabase.rpc('set_danmaku_mode', {

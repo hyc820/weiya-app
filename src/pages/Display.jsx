@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../context/AuthContext'
@@ -42,6 +42,7 @@ export default function Display() {
   const [showControls, setShowControls] = useState(false)
   const [danmakuMode, setDanmakuMode] = useState('off')
   const [danmakuList, setDanmakuList] = useState([])
+  const [danmakuConfig, setDanmakuConfig] = useState({ speed: 1, density: 1 })
 
   const offsetRef = useRef(0)
   const hideTimerRef = useRef(null)
@@ -58,11 +59,12 @@ export default function Display() {
         await db.autoSettleExpiredAuctions().catch(() => {})
 
         const s = await db.getCurrentGameSession()
-        const [a, m, dm, dv] = await Promise.all([
+        const [a, m, dm, dv, dc] = await Promise.all([
           db.getDisplayAuction(),
           db.getDisplayMode(),
           db.getDanmakuMode().catch(() => 'off'),
-          db.getDanmakuVersion().catch(() => null)
+          db.getDanmakuVersion().catch(() => null),
+          db.getDanmakuConfig().catch(() => ({ speed: 1, density: 1 }))
         ])
         if (cancelled) return
 
@@ -70,6 +72,7 @@ export default function Display() {
         setAuction(a || { mode: 'none' })
         setMode(m)
         setDanmakuMode(dm)
+        setDanmakuConfig(dc || { speed: 1, density: 1 })
 
         // 敏感词库变更：重新拉取公开弹幕，正在飘屏的命中项立即移除
         if (danmakuVersionRef.current !== null && dv !== danmakuVersionRef.current) {
@@ -238,6 +241,9 @@ export default function Display() {
   const maxScore = Math.max(1, top[0]?.score || 0)
   const clock = new Date(serverNow).toLocaleTimeString('zh-CN', { hour12: false })
   const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}` : ''
+  const danmakuCompact =
+    (mode === 'auction' && auction?.mode === 'settled') ||
+    (mode === 'game' && session?.status === 'settled')
 
   const theme =
     mode === 'game'
@@ -410,6 +416,19 @@ export default function Display() {
         .dm-sender {
           color: #FFD166;
         }
+        .dm-item.highlight {
+          background: linear-gradient(135deg, rgba(255,209,102,.95), rgba(255,143,31,.92));
+          border-color: rgba(255,255,255,.55);
+          color: #3A1600;
+          text-shadow: none;
+          box-shadow: 0 6px 26px rgba(255,143,31,.35);
+        }
+        .dm-item.highlight .dm-sender {
+          color: #7A2E00;
+        }
+        .dm-badge {
+          margin-right: .35em;
+        }
         @keyframes dm-scroll {
           from { transform: translateX(0); }
           to { transform: translateX(calc(-100vw - 100%)); }
@@ -469,7 +488,12 @@ export default function Display() {
         </div>
       )}
 
-      <DanmakuLayer mode={danmakuMode} messages={danmakuList} />
+      <DanmakuLayer
+        mode={danmakuMode}
+        messages={danmakuList}
+        config={danmakuConfig}
+        compact={danmakuCompact}
+      />
 
       <div className={`dp-controls ${showControls ? '' : 'hidden'}`}>
         <span style={{ fontSize: 11, opacity: .45, marginRight: 4 }}>大屏画面</span>
@@ -491,35 +515,88 @@ export default function Display() {
   )
 }
 
-function DanmakuLayer({ mode, messages }) {
-  if (!mode || mode === 'off' || !messages.length) return null
+const DM_LAYOUTS = {
+  full: { lanes: 15, start: 7, end: 90, count: 28 },
+  top: { lanes: 9, start: 7, end: 40, count: 15 },
+  bottom: { lanes: 9, start: 57, end: 84, count: 15 }
+}
 
-  const layouts = {
-    full: { lanes: 15, start: 7, end: 90, count: 28 },
-    top: { lanes: 9, start: 7, end: 40, count: 15 },
-    bottom: { lanes: 9, start: 57, end: 84, count: 15 }
-  }
-  const cfg = layouts[mode] || layouts.full
-  const gap = (cfg.end - cfg.start) / Math.max(1, cfg.lanes - 1)
-  const visible = messages.slice(-cfg.count)
+function DanmakuLayer({ mode, messages, config, compact }) {
+  const speed = Math.min(1.5, Math.max(0.6, Number(config?.speed) || 1))
+  const density = Math.min(1.6, Math.max(0.5, Number(config?.density) || 1))
+  const base = DM_LAYOUTS[mode] || null
+  const lanes = base ? Math.max(3, Math.min(24, Math.round(base.lanes * density))) : 0
+  const count = base
+    ? Math.max(3, Math.min(40, Math.round((compact ? Math.min(6, base.count) : base.count) * density)))
+    : 0
+
+  const storeRef = useRef({ key: '', map: new Map(), laneReady: [] })
+
+  const items = useMemo(() => {
+    if (!base) return []
+    const key = `${mode}|${compact ? 1 : 0}|${speed}|${density}`
+    const store = storeRef.current
+    if (store.key !== key) {
+      store.key = key
+      store.map = new Map()
+      store.laneReady = new Array(lanes).fill(0)
+    }
+
+    const visible = messages.slice(-count)
+    const ids = new Set(visible.map((m) => m.id))
+    for (const id of store.map.keys()) {
+      if (!ids.has(id)) store.map.delete(id)
+    }
+
+    const now = performance.now()
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1920
+    const fontPx = Math.max(15, vw * 0.0145)
+
+    for (const m of visible) {
+      if (store.map.has(m.id)) continue
+      const chars = Array.from(m.content || '').length
+      const width = 70 + chars * fontPx * 0.95
+      const duration = (16 + Math.min(12, chars * 0.35)) / speed
+      const pxPerMs = (vw + width) / (duration * 1000)
+
+      let lane = 0
+      for (let i = 1; i < store.laneReady.length; i++) {
+        if (store.laneReady[i] < store.laneReady[lane]) lane = i
+      }
+
+      const startAt = Math.max(now, store.laneReady[lane])
+      store.map.set(m.id, {
+        lane,
+        delay: Math.max(0, (startAt - now) / 1000),
+        duration
+      })
+      store.laneReady[lane] = startAt + (width + 60) / pxPerMs
+    }
+
+    return visible.map((m) => ({ m, a: store.map.get(m.id) }))
+  }, [mode, messages, config, compact, base, lanes, count, speed, density])
+
+  if (!base || items.length === 0) return null
+
+  const gap = (base.end - base.start) / Math.max(1, lanes - 1)
 
   return (
-    <div className="dm-layer">
-      {visible.map((m) => {
-        const n = Number(m.id) || 0
-        const lane = n % cfg.lanes
-        const slot = Math.floor(n / cfg.lanes) % 6
-        const dur = 16 + Math.min(12, Array.from(m.content || '').length * 0.35)
+    <div className="dm-layer" key={storeRef.current.key}>
+      {items.map(({ m, a }) => {
+        const chars = Array.from(m.content || '').length
+        const scale = chars >= 35 ? 0.72 : chars >= 25 ? 0.85 : 1
         return (
           <div
-            key={m.id}
-            className="dm-item"
+            key={`${m.id}-${storeRef.current.key}`}
+            className={`dm-item${m.is_highlight ? ' highlight' : ''}`}
             style={{
-              top: `${cfg.start + lane * gap}%`,
-              animationDuration: `${dur}s`,
-              animationDelay: `${slot * 0.9}s`
+              top: `${base.start + a.lane * gap}%`,
+              animationDuration: `${a.duration}s`,
+              animationDelay: `${a.delay}s`,
+              fontSize: `clamp(${Math.round(15 * scale)}px, ${(1.45 * scale).toFixed(2)}vw, ${Math.round(30 * scale)}px)`
             }}
           >
+            {m.is_highlight ? <span className="dm-badge">📢</span> : null}
             <span className="dm-sender">{m.name}：</span>{m.content}
           </div>
         )
