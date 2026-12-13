@@ -128,6 +128,16 @@ body {
   gap: 12px;
   margin: 12px;
 }
+/* 两列入口按钮统一尺寸，保证带角标的按钮也不换行、不撑高 */
+.btn-grid .btn {
+  font-size: 15px;
+  padding: 14px 8px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
 
 /* 输入框 */
 .input {
