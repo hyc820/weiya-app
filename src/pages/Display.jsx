@@ -53,6 +53,7 @@ export default function Display() {
   // 出价提示：记录上一轮最高价与出价次数，换品不误报；flashRef 用于合并连续出价
   const lastAuctionRef = useRef({ itemId: null, highest: 0, bidCount: 0 })
   const flashRef = useRef({ startKey: 0, count: 0, points: 0, until: 0 })
+  const flashClosingRef = useRef(false)
   const [bidFlash, setBidFlash] = useState(null)
 
   useEffect(() => {
@@ -145,23 +146,27 @@ export default function Display() {
           // 换拍品时清空合并窗口，避免把上一件拍品的出价算进新拍品
           if (prev.itemId !== itemId) {
             flashRef.current = { startKey: 0, count: 0, points: 0, until: 0 }
+            flashClosingRef.current = false
           }
           // 暗标不提示，避免暴露出价节奏
           if (prev.itemId === itemId && added > 0 && !a?.item?.is_sealed) {
             const now = Date.now()
             const f = flashRef.current
-            const merging = f.until > now
+            // 已经淡出的旧提示不算合并，重新出现一条新提示，避免“淡出又亮起”的闪烁
+            const merging = f.until > now && !flashClosingRef.current
             const startKey = merging ? f.startKey : now
             const count = merging ? f.count + added : added
-            // 合并窗口要覆盖两轮轮询（真实周期约 1.5 秒），否则连续出价会被拆成多条
+            // 合并窗口覆盖两轮轮询（真实周期约 1.5 秒），连续出价只累加数字
             flashRef.current = { startKey, count, points: highest, until: now + 3000 }
+            flashClosingRef.current = false
             setBidFlash({ key: startKey, count, points: highest, closing: false })
             clearTimeout(flashTimer)
             clearTimeout(flashHideTimer)
             flashTimer = setTimeout(() => {
+              flashClosingRef.current = true
               setBidFlash((x) => (x ? { ...x, closing: true } : null))
               flashHideTimer = setTimeout(() => setBidFlash(null), 260)
-            }, 2200)
+            }, 3000)
           }
           lastAuctionRef.current = { itemId, highest, bidCount }
         } else if (m === 'game') {
@@ -384,10 +389,10 @@ export default function Display() {
           display: flex;
           flex-direction: column;
         }
-        /* 有人出价时的提示：连续出价只更新数字，不重新播放动画，1.8 秒后淡出 */
+        /* 有人出价时的提示：只播放一次入场动画，连续出价仅更新数字，3 秒后淡出 */
         @keyframes dp-bid-in {
-          from { opacity: 0; transform: translate(-50%, -12px) scale(.94); }
-          to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+          from { opacity: 0; transform: translate(-50%, -8px); }
+          to { opacity: 1; transform: translate(-50%, 0); }
         }
         .dp-bid-flash {
           position: fixed;
@@ -402,7 +407,7 @@ export default function Display() {
           font-size: clamp(16px, 1.5vw, 32px);
           letter-spacing: .05em;
           box-shadow: 0 12px 34px rgba(230, 57, 70, .38);
-          animation: dp-bid-in .22s ease-out;
+          animation: dp-bid-in .18s ease-out;
           transition: opacity .24s ease, transform .24s ease;
           pointer-events: none;
           white-space: nowrap;
