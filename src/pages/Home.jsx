@@ -13,8 +13,14 @@ export default function Home() {
     refreshEmployee()
     loadAnnouncements()
     loadGameStatus()
-    const timer = setInterval(refreshEmployee, 30000)
-    const gameTimer = setInterval(loadGameStatus, 15000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      refreshEmployee()
+    }, 30000)
+    const gameTimer = setInterval(() => {
+      if (document.hidden) return
+      loadGameStatus()
+    }, 15000)
     return () => {
       clearInterval(timer)
       clearInterval(gameTimer)

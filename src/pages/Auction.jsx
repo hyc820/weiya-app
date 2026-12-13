@@ -19,8 +19,14 @@ export default function Auction() {
   // 同步大屏“当前拍品”，主持人换品后几秒内自动更新
   useEffect(() => {
     loadStage()
-    const stageTimer = setInterval(loadStage, 5000)
-    const listTimer = setInterval(loadItems, 15000)
+    const stageTimer = setInterval(() => {
+      if (document.hidden) return
+      loadStage()
+    }, 5000)
+    const listTimer = setInterval(() => {
+      if (document.hidden) return
+      loadItems()
+    }, 15000)
     return () => {
       clearInterval(stageTimer)
       clearInterval(listTimer)

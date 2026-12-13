@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, db } from '../lib/supabase'
@@ -21,6 +21,8 @@ export default function Bid() {
   const [message, setMessage] = useState('')
   const [bidStep, setBidStep] = useState(0)
   const [bidState, setBidState] = useState({ bid_points: null, revoked_once: false, can_revoke: false })
+  // 用户正在改输入框时不覆盖，避免轮询把已输入的数字冲掉
+  const bidDirtyRef = useRef(false)
 
   const isAdmin = employee?.role === 'admin'
   const available = (employee?.current_points || 0) - (employee?.locked_points || 0)
@@ -46,12 +48,30 @@ export default function Bid() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 管理员在竞拍期间查看实时出价
+  // 竞拍期间自动刷新：停在大屏或别人加价后，本页几秒内同步最新状态
   useEffect(() => {
-    if (!isAdmin || item?.status !== 'active') return
-    const timer = setInterval(loadDetail, 15000)
+    if (!item?.status) return
+    if (item.status !== 'active') {
+      // 结标后拉一次结果，让留在页面的人直接看到得标信息
+      loadDetail()
+      return
+    }
+    const refresh = async () => {
+      if (document.hidden) return
+      if (isAdmin) {
+        // 管理员看实时出价
+        loadDetail()
+        return
+      }
+      // 员工看拍品状态、自己的出价与是否被撤销
+      loadItem()
+      loadBidState()
+      loadExistingBid()
+    }
+    const timer = setInterval(refresh, isAdmin ? 5000 : 3000)
     return () => clearInterval(timer)
-  }, [isAdmin, item?.status])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.status, isAdmin, itemId, employee?.id])
 
   const loadItem = async () => {
     if (isAdmin) {
@@ -76,7 +96,7 @@ export default function Bid() {
       .maybeSingle()
     if (data) {
       setExistingBid(data)
-      setBid(String(data.bid_points))
+      if (!bidDirtyRef.current) setBid(String(data.bid_points))
     } else {
       setExistingBid(null)
     }
@@ -126,6 +146,7 @@ export default function Bid() {
     }
     try {
       await db.submitBid(employee.id, itemId, pts)
+      bidDirtyRef.current = false
       setMessage(`✅ ${existingBid ? '出价已上调' : '出价成功'}！${pts} 分`)
       await refreshEmployee()
       await loadExistingBid()
@@ -142,6 +163,7 @@ export default function Bid() {
     if (!confirm(`确认撤销当前出价 ${existingBid.bid_points} 分？\n冻结积分会退回，但这件拍品不能再撤销第二次。`)) return
     try {
       const msg = await db.revokeBid(employee.id, itemId)
+      bidDirtyRef.current = false
       setMessage('✅ ' + msg)
       setBid('')
       await refreshEmployee()
@@ -249,7 +271,10 @@ export default function Bid() {
                 step={bidStep > 0 ? bidStep : 1}
                 placeholder={`起标 ${item.base_points} 分${bidStep > 0 ? `（${bidStep} 分台阶）` : ''}`}
                 value={bid}
-                onChange={(e) => setBid(e.target.value)}
+                onChange={(e) => {
+                  bidDirtyRef.current = true
+                  setBid(e.target.value)
+                }}
               />
               {existingBid && (
                 <p style={{ marginTop: 8, fontSize: 13, color: '#5A6069' }}>

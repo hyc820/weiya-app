@@ -12,7 +12,10 @@ export default function Game() {
   useEffect(() => {
     loadCompleted()
     // 停留页面时每 3 秒刷新已参加次数
-    const timer = setInterval(loadCompleted, 3000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadCompleted()
+    }, 3000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

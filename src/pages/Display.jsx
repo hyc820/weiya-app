@@ -54,61 +54,82 @@ export default function Display() {
     danmakuModeRef.current = danmakuMode
   }, [danmakuMode])
 
-  // 轮询现场数据与大屏模式
+  // 轮询大屏模式：只拉当前画面需要的接口，避免每 1.5 秒把全部数据再请求一遍
   useEffect(() => {
     let cancelled = false
+    let lastSettle = 0
+    let lastDanmakuCfg = 0
 
-    const load = async () => {
+    const syncDanmakuConfig = async () => {
       try {
-        // 自动截标：到时间的拍品由大屏轮询触发结算
-        await db.autoSettleExpiredAuctions().catch(() => {})
-
-        const s = await db.getCurrentGameSession()
-        const [a, m, dm, dv, dc] = await Promise.all([
-          db.getDisplayAuction(),
-          db.getDisplayMode(),
+        const [dm, dv, dc] = await Promise.all([
           db.getDanmakuMode().catch(() => 'off'),
           db.getDanmakuVersion().catch(() => null),
           db.getDanmakuConfig().catch(() => ({ speed: 1, density: 1 }))
         ])
         if (cancelled) return
-
-        setSession(s)
-        setAuction(a || { mode: 'none' })
-        setMode(m)
         setDanmakuMode(dm)
         setDanmakuConfig(dc || { speed: 1, density: 1 })
 
         // 敏感词库变更：重新拉取公开弹幕，正在飘屏的命中项立即移除
         if (danmakuVersionRef.current !== null && dv !== danmakuVersionRef.current) {
           danmakuAfterRef.current = null
-          try {
-            const rows = await db.getDanmaku(null, 50)
-            if (!cancelled) {
-              setDanmakuList(rows)
-              danmakuAfterRef.current = rows.length ? Number(rows[rows.length - 1].id) : null
-            }
-          } catch {
-            // 网络抖动时保留上一帧
-          }
+          const rows = await db.getDanmaku(null, 50)
+          if (cancelled) return
+          setDanmakuList(rows)
+          danmakuAfterRef.current = rows.length ? Number(rows[rows.length - 1].id) : null
         }
         danmakuVersionRef.current = dv
+      } catch {
+        // 网络抖动时保留上一帧
+      }
+    }
 
-        if (s) {
-          offsetRef.current = new Date(s.server_now).getTime() - Date.now()
-          const [t, st, lobby] = await Promise.all([
-            db.getGameLeaderboard(s.id, 8),
-            db.getGameStats(s.id),
-            db.getGameLobbyCount(s.id)
-          ])
-          if (cancelled) return
-          setTop(t)
-          setStats(st)
-          setLobbyCount(lobby)
-        } else {
-          setTop([])
-          setStats({ participant_count: 0, total_score: 0, max_combo: 0 })
-          setLobbyCount(0)
+    const loadGame = async () => {
+      const s = await db.getCurrentGameSession()
+      if (cancelled) return
+      setSession(s)
+      if (!s) {
+        setTop([])
+        setStats({ participant_count: 0, total_score: 0, max_combo: 0 })
+        setLobbyCount(0)
+        return
+      }
+      offsetRef.current = new Date(s.server_now).getTime() - Date.now()
+      const [t, st, lobby] = await Promise.all([
+        db.getGameLeaderboard(s.id, 8),
+        db.getGameStats(s.id),
+        db.getGameLobbyCount(s.id)
+      ])
+      if (cancelled) return
+      setTop(t)
+      setStats(st)
+      setLobbyCount(lobby)
+    }
+
+    const load = async () => {
+      try {
+        const m = await db.getDisplayMode()
+        if (cancelled) return
+        setMode(m)
+
+        // 自动截标兜底：每 5 秒触发一次，保证大屏开着时会结算到时间的拍品
+        if (Date.now() - lastSettle >= 5000) {
+          lastSettle = Date.now()
+          db.autoSettleExpiredAuctions().catch(() => {})
+        }
+
+        // 弹幕开关 / 速度 / 敏感词版本：每 3 秒
+        if (Date.now() - lastDanmakuCfg >= 3000) {
+          lastDanmakuCfg = Date.now()
+          syncDanmakuConfig()
+        }
+
+        if (m === 'auction') {
+          const a = await db.getDisplayAuction()
+          if (!cancelled) setAuction(a || { mode: 'none' })
+        } else if (m === 'game') {
+          await loadGame()
         }
       } catch {
         // 网络抖动时保留上一帧

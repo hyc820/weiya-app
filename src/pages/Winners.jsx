@@ -10,6 +10,12 @@ export default function Winners() {
 
   useEffect(() => {
     loadWinners()
+    // 结标后停留在本页的人几秒内自动看到新得标结果
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadWinners()
+    }, 5000)
+    return () => clearInterval(timer)
   }, [])
 
   const loadWinners = async () => {

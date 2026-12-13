@@ -72,8 +72,14 @@ export default function Danmaku() {
 
     load()
     loadMode()
-    const timer = setInterval(load, 2000)
-    const modeTimer = setInterval(loadMode, 5000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      load()
+    }, 2000)
+    const modeTimer = setInterval(() => {
+      if (document.hidden) return
+      loadMode()
+    }, 5000)
     return () => {
       cancelled = true
       clearInterval(timer)

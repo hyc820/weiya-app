@@ -13,6 +13,7 @@ export default function MyPoints() {
   useEffect(() => {
     loadHistory()
     const timer = setInterval(() => {
+      if (document.hidden) return
       refreshEmployee()
       loadHistory()
     }, 30000)

@@ -221,16 +221,15 @@ export default function Admin() {
     }
   }
 
+  // 后台常驻轮询：大屏模式 + 自动截标兜底，合并成一个 4 秒循环，页面隐藏时暂停
   useEffect(() => {
+    let settling = false
     loadDisplayMode()
-    const timer = setInterval(loadDisplayMode, 3000)
-    return () => clearInterval(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employee?.id])
-
-  // 自动截标兜底：即使大屏没开，后台也会结算到时间的拍品
-  useEffect(() => {
     const timer = setInterval(async () => {
+      if (document.hidden) return
+      loadDisplayMode()
+      if (settling) return
+      settling = true
       try {
         const r = await db.autoSettleExpiredAuctions()
         if (r?.settled_count > 0) {
@@ -239,11 +238,13 @@ export default function Admin() {
         }
       } catch {
         // 忽略网络抖动
+      } finally {
+        settling = false
       }
-    }, 5000)
+    }, 4000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [employee?.id])
 
   const switchScreen = async (next) => {
     if (screenBusy) return
@@ -285,10 +286,24 @@ export default function Admin() {
     }
   }
 
+  // 商品管理：停留时每 5 秒同步拍品状态、当前出价与大屏上架情况
+  useEffect(() => {
+    if (tab !== 'items') return
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadItems()
+    }, 5000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
   useEffect(() => {
     if (tab !== 'danmaku') return
     loadDanmakuAdmin(true)
-    const timer = setInterval(() => loadDanmakuAdmin(false), 3000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadDanmakuAdmin(false)
+    }, 3000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
@@ -389,7 +404,10 @@ export default function Admin() {
   useEffect(() => {
     if (tab !== 'employees') return
     loadEmployees()
-    const timer = setInterval(loadEmployees, 5000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadEmployees()
+    }, 5000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
@@ -510,7 +528,10 @@ export default function Admin() {
   useEffect(() => {
     if (tab !== 'budget') return
     loadBudget(true)
-    const timer = setInterval(() => loadBudget(false), 5000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadBudget(false)
+    }, 5000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
@@ -560,7 +581,10 @@ export default function Admin() {
   useEffect(() => {
     if (tab !== 'money') return
     loadGameAdmin()
-    const timer = setInterval(loadGameAdmin, 2000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      loadGameAdmin()
+    }, 2000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
