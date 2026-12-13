@@ -42,19 +42,19 @@ export default function Game() {
           const played = counts[game.name] || 0
           const done = played >= 2
           return (
-            <div className="list-item" key={game.name}>
-              <div>
+            <div className="list-item" key={game.name} style={{ display: 'block' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <div style={{ fontWeight: 500 }}>{game.name}</div>
-                <div style={{ fontSize: 13, color: '#6B7280' }}>
-                  积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')}
-                </div>
+                <span
+                  className={`badge ${done ? 'badge-settled' : played === 1 ? 'badge-active' : 'badge-pending'}`}
+                  style={{ flex: '0 0 auto', whiteSpace: 'nowrap', ...(done ? { background: '#e8e8e8', color: '#6B7280' } : {}) }}
+                >
+                  {done ? '2/2 已完成' : played === 1 ? '1/2 还可参加 1 次' : '0/2 未参加'}
+                </span>
               </div>
-              <span
-                className={`badge ${done ? 'badge-settled' : played === 1 ? 'badge-active' : 'badge-pending'}`}
-                style={done ? { background: '#e8e8e8', color: '#6B7280' } : undefined}
-              >
-                {done ? '2/2 已完成' : played === 1 ? '1/2 还可参加 1 次' : '0/2 未参加'}
-              </span>
+              <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                积分奖励：{game.options.map((o) => `${o.points} ${o.label}`).join(' / ')}
+              </div>
             </div>
           )
         })}
