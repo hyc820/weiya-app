@@ -389,16 +389,18 @@ export default function Display() {
           display: flex;
           flex-direction: column;
         }
-        /* 有人出价时的提示：只播放一次入场动画，连续出价仅更新数字，3 秒后淡出 */
+        /* 有人出价时的提示：只做透明度淡入淡出，位置与宽度固定，避免现场看到抖动 */
         @keyframes dp-bid-in {
-          from { opacity: 0; transform: translate(-50%, -8px); }
-          to { opacity: 1; transform: translate(-50%, 0); }
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
         .dp-bid-flash {
           position: fixed;
           top: 6vh;
           left: 50%;
+          transform: translateX(-50%);
           z-index: 60;
+          min-width: 34vw;
           padding: .8vh 1.6vw;
           border-radius: 999px;
           background: linear-gradient(135deg, #FF8F1F, #E63946);
@@ -406,15 +408,16 @@ export default function Display() {
           font-weight: 800;
           font-size: clamp(16px, 1.5vw, 32px);
           letter-spacing: .05em;
+          font-variant-numeric: tabular-nums;
+          text-align: center;
           box-shadow: 0 12px 34px rgba(230, 57, 70, .38);
-          animation: dp-bid-in .18s ease-out;
-          transition: opacity .24s ease, transform .24s ease;
+          animation: dp-bid-in .15s ease-out;
+          transition: opacity .24s ease;
           pointer-events: none;
           white-space: nowrap;
         }
         .dp-bid-flash.closing {
           opacity: 0;
-          transform: translate(-50%, -8px);
         }
         .dp-card {
           background: #241C16;
@@ -608,8 +611,19 @@ export default function Display() {
 
       {mode === 'auction' && bidFlash && (
         <div className={`dp-bid-flash ${bidFlash.closing ? 'closing' : ''}`} key={bidFlash.key}>
-          🔔 {bidFlash.count > 1 ? `${bidFlash.count} 次新出价` : '有人出价'}
-          {bidFlash.points > 0 ? ` · 最高 ${fmt(bidFlash.points)} 分` : ''}
+          {'🔔 '}
+          <span style={{ display: 'inline-block', minWidth: '5.4em', textAlign: 'center' }}>
+            {bidFlash.count > 1 ? `${bidFlash.count} 次新出价` : '有人出价'}
+          </span>
+          {bidFlash.points > 0 && (
+            <span>
+              {' · 最高 '}
+              <span style={{ display: 'inline-block', minWidth: '3.4em', textAlign: 'right' }}>
+                {fmt(bidFlash.points)}
+              </span>
+              {' 分'}
+            </span>
+          )}
         </div>
       )}
 
