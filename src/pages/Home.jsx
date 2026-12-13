@@ -101,17 +101,7 @@ export default function Home() {
         <button className="btn btn-secondary" onClick={() => navigate('/auction')}>🎁 竞标中心</button>
         <button className="btn btn-secondary" onClick={() => navigate('/game')}>🎮 闯关游戏</button>
         <button className="btn btn-secondary" onClick={() => navigate('/my-bids')}>📋 我的出价</button>
-        <button
-          className="btn"
-          style={{
-            width: '100%',
-            border: 'none',
-            background: 'linear-gradient(135deg, #FFD166, #FF8F1F)',
-            color: '#3A1600',
-            fontWeight: 800
-          }}
-          onClick={() => navigate('/money-game')}
-        >
+        <button className="btn btn-secondary" onClick={() => navigate('/money-game')}>
           <span style={{ whiteSpace: 'nowrap' }}>💴 数钱大作战</span>
           {gameStatus === 'running' && (
             <span
@@ -135,8 +125,8 @@ export default function Home() {
                 marginLeft: 6,
                 fontSize: 10,
                 fontWeight: 700,
-                background: 'rgba(58,22,0,.18)',
-                color: '#3A1600',
+                background: '#EEF0F3',
+                color: '#5A6069',
                 padding: '2px 6px',
                 borderRadius: 999,
                 whiteSpace: 'nowrap'
