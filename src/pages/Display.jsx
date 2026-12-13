@@ -50,8 +50,9 @@ export default function Display() {
   const danmakuVersionRef = useRef(null)
   const danmakuModeRef = useRef('off')
   const modeRef = useRef('idle')
-  // 最高价变化时闪一下提示，记录上一次的最高价与拍品，换品不误报
-  const lastAuctionRef = useRef({ itemId: null, highest: 0 })
+  // 出价提示：记录上一轮最高价与出价次数，换品不误报；flashRef 用于合并连续出价
+  const lastAuctionRef = useRef({ itemId: null, highest: 0, bidCount: 0 })
+  const flashRef = useRef({ startKey: 0, count: 0, points: 0, until: 0 })
   const [bidFlash, setBidFlash] = useState(null)
 
   useEffect(() => {
@@ -135,15 +136,34 @@ export default function Display() {
           if (cancelled) return
           setAuction(a || { mode: 'none' })
 
-          // 最高价上涨时闪一下，现场能感知到有人刚出价
+          // 任何人出价都提示一次；1.5 秒内多次出价合并成一条，避免现场连续闪动
           const highest = Number(a?.stats?.highest_bid) || 0
+          const bidCount = Number(a?.stats?.bid_count) || 0
+          const itemId = a?.item?.id || null
           const prev = lastAuctionRef.current
-          if (prev.itemId === (a?.item?.id || null) && highest > prev.highest) {
-            setBidFlash({ key: Date.now(), points: highest })
-            clearTimeout(flashTimer)
-            flashTimer = setTimeout(() => setBidFlash(null), 1800)
+          const added = bidCount - (prev.bidCount || 0)
+          // 换拍品时清空合并窗口，避免把上一件拍品的出价算进新拍品
+          if (prev.itemId !== itemId) {
+            flashRef.current = { startKey: 0, count: 0, points: 0, until: 0 }
           }
-          lastAuctionRef.current = { itemId: a?.item?.id || null, highest }
+          // 暗标不提示，避免暴露出价节奏
+          if (prev.itemId === itemId && added > 0 && !a?.item?.is_sealed) {
+            const now = Date.now()
+            const f = flashRef.current
+            const merging = f.until > now
+            const startKey = merging ? f.startKey : now
+            const count = merging ? f.count + added : added
+            // 合并窗口要覆盖两轮轮询（真实周期约 1.5 秒），否则连续出价会被拆成多条
+            flashRef.current = { startKey, count, points: highest, until: now + 3000 }
+            setBidFlash({ key: startKey, count, points: highest, closing: false })
+            clearTimeout(flashTimer)
+            clearTimeout(flashHideTimer)
+            flashTimer = setTimeout(() => {
+              setBidFlash((x) => (x ? { ...x, closing: true } : null))
+              flashHideTimer = setTimeout(() => setBidFlash(null), 260)
+            }, 2200)
+          }
+          lastAuctionRef.current = { itemId, highest, bidCount }
         } else if (m === 'game') {
           await loadGame()
         }
@@ -155,6 +175,7 @@ export default function Display() {
     }
 
     let flashTimer = null
+    let flashHideTimer = null
     let timer = null
     const schedule = () => {
       timer = setTimeout(async () => {
@@ -170,6 +191,7 @@ export default function Display() {
       cancelled = true
       clearTimeout(timer)
       clearTimeout(flashTimer)
+      clearTimeout(flashHideTimer)
     }
   }, [])
 
@@ -362,12 +384,10 @@ export default function Display() {
           display: flex;
           flex-direction: column;
         }
-        /* 最高价被刷新时的提示：1.8 秒淡出，现场远处也能看到 */
-        @keyframes dp-bid-flash {
-          0% { opacity: 0; transform: translate(-50%, -14px) scale(.9); }
-          12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-          78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-          100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); }
+        /* 有人出价时的提示：连续出价只更新数字，不重新播放动画，1.8 秒后淡出 */
+        @keyframes dp-bid-in {
+          from { opacity: 0; transform: translate(-50%, -12px) scale(.94); }
+          to { opacity: 1; transform: translate(-50%, 0) scale(1); }
         }
         .dp-bid-flash {
           position: fixed;
@@ -382,8 +402,14 @@ export default function Display() {
           font-size: clamp(16px, 1.5vw, 32px);
           letter-spacing: .05em;
           box-shadow: 0 12px 34px rgba(230, 57, 70, .38);
-          animation: dp-bid-flash 1.8s ease forwards;
+          animation: dp-bid-in .22s ease-out;
+          transition: opacity .24s ease, transform .24s ease;
           pointer-events: none;
+          white-space: nowrap;
+        }
+        .dp-bid-flash.closing {
+          opacity: 0;
+          transform: translate(-50%, -8px);
         }
         .dp-card {
           background: #241C16;
@@ -576,7 +602,10 @@ export default function Display() {
       )}
 
       {mode === 'auction' && bidFlash && (
-        <div className="dp-bid-flash" key={bidFlash.key}>🔔 新出价 {fmt(bidFlash.points)} 分</div>
+        <div className={`dp-bid-flash ${bidFlash.closing ? 'closing' : ''}`} key={bidFlash.key}>
+          🔔 {bidFlash.count > 1 ? `${bidFlash.count} 次新出价` : '有人出价'}
+          {bidFlash.points > 0 ? ` · 最高 ${fmt(bidFlash.points)} 分` : ''}
+        </div>
       )}
 
       <DanmakuLayer
