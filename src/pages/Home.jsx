@@ -94,7 +94,15 @@ export default function Home() {
 
       {/* 个人二维码入口 */}
       <div style={{ margin: '0 12px 12px' }}>
-        <button className="btn btn-primary" onClick={() => navigate('/my-qr')}>
+        <button
+          className="btn"
+          onClick={() => navigate('/my-qr')}
+          style={{
+            background: 'linear-gradient(135deg,#FFD166,#FF8F1F)',
+            color: '#3A1600',
+            boxShadow: '0 10px 30px rgba(255,143,31,.35)'
+          }}
+        >
           🔳 我的二维码（出示给关主加分）
         </button>
       </div>

@@ -50,6 +50,9 @@ export default function Display() {
   const danmakuVersionRef = useRef(null)
   const danmakuModeRef = useRef('off')
   const modeRef = useRef('idle')
+  // 本机刚切换画面时，轮询读到的旧值不能覆盖新画面，否则会先跳过去又弹回来
+  const modeSeqRef = useRef(0)
+  const pendingModeRef = useRef({ mode: null, until: 0 })
   // 出价提示：记录上一轮最高价与出价次数，换品不误报；flashRef 用于合并连续出价
   const lastAuctionRef = useRef({ itemId: null, highest: 0, bidCount: 0 })
   const flashRef = useRef({ startKey: 0, count: 0, points: 0, until: 0 })
@@ -115,10 +118,19 @@ export default function Display() {
 
     const load = async () => {
       try {
+        const seq = modeSeqRef.current
         const m = await db.getDisplayMode()
         if (cancelled) return
-        setMode(m)
-        modeRef.current = m
+
+        // 切换请求仍在路上，或刚写入还没生效：这一帧一律沿用本机选定的画面，避免闪回
+        const pending = pendingModeRef.current
+        const switching = seq !== modeSeqRef.current || (pending.mode && Date.now() < pending.until)
+        if (!switching && pending.mode) {
+          pendingModeRef.current = { mode: null, until: 0 }
+        }
+        const effective = switching ? pending.mode || modeRef.current : m
+        setMode(effective)
+        modeRef.current = effective
 
         // 自动截标兜底：每 5 秒触发一次，保证大屏开着时会结算到时间的拍品
         if (Date.now() - lastSettle >= 5000) {
@@ -132,7 +144,7 @@ export default function Display() {
           syncDanmakuConfig()
         }
 
-        if (m === 'auction') {
+        if (effective === 'auction') {
           const a = await db.getDisplayAuction()
           if (cancelled) return
           setAuction(a || { mode: 'none' })
@@ -169,7 +181,7 @@ export default function Display() {
             }, 3000)
           }
           lastAuctionRef.current = { itemId, highest, bidCount }
-        } else if (m === 'game') {
+        } else if (effective === 'game') {
           await loadGame()
         }
       } catch {
@@ -241,11 +253,18 @@ export default function Display() {
 
   const changeMode = async (next) => {
     if (!employee?.id) return
+    // 先同步抬高序号并记录目标画面，轮询里正在返回的旧值就会被忽略
+    modeSeqRef.current += 1
+    pendingModeRef.current = { mode: next, until: Date.now() + 5000 }
     setMode(next)
+    modeRef.current = next
     setModeError('')
     try {
       await db.setDisplayMode(employee.id, next)
+      // 写入成功后继续保护 5 秒，覆盖服务端读取延迟
+      pendingModeRef.current = { mode: next, until: Date.now() + 5000 }
     } catch (e) {
+      pendingModeRef.current = { mode: null, until: 0 }
       setModeError(e.message || '切换失败')
       setTimeout(() => setModeError(''), 3000)
     }
