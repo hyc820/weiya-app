@@ -49,6 +49,10 @@ export default function Display() {
   const danmakuAfterRef = useRef(null)
   const danmakuVersionRef = useRef(null)
   const danmakuModeRef = useRef('off')
+  const modeRef = useRef('idle')
+  // 最高价变化时闪一下提示，记录上一次的最高价与拍品，换品不误报
+  const lastAuctionRef = useRef({ itemId: null, highest: 0 })
+  const [bidFlash, setBidFlash] = useState(null)
 
   useEffect(() => {
     danmakuModeRef.current = danmakuMode
@@ -112,6 +116,7 @@ export default function Display() {
         const m = await db.getDisplayMode()
         if (cancelled) return
         setMode(m)
+        modeRef.current = m
 
         // 自动截标兜底：每 5 秒触发一次，保证大屏开着时会结算到时间的拍品
         if (Date.now() - lastSettle >= 5000) {
@@ -127,7 +132,18 @@ export default function Display() {
 
         if (m === 'auction') {
           const a = await db.getDisplayAuction()
-          if (!cancelled) setAuction(a || { mode: 'none' })
+          if (cancelled) return
+          setAuction(a || { mode: 'none' })
+
+          // 最高价上涨时闪一下，现场能感知到有人刚出价
+          const highest = Number(a?.stats?.highest_bid) || 0
+          const prev = lastAuctionRef.current
+          if (prev.itemId === (a?.item?.id || null) && highest > prev.highest) {
+            setBidFlash({ key: Date.now(), points: highest })
+            clearTimeout(flashTimer)
+            flashTimer = setTimeout(() => setBidFlash(null), 1800)
+          }
+          lastAuctionRef.current = { itemId: a?.item?.id || null, highest }
         } else if (m === 'game') {
           await loadGame()
         }
@@ -138,11 +154,22 @@ export default function Display() {
       }
     }
 
+    let flashTimer = null
+    let timer = null
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        await load()
+        // 拍卖画面 1 秒刷新，其它画面 1.5 秒，避免空跑请求
+        if (!cancelled) schedule()
+      }, modeRef.current === 'auction' ? 1000 : 1500)
+    }
+
     load()
-    const timer = setInterval(load, 1500)
+    schedule()
     return () => {
       cancelled = true
-      clearInterval(timer)
+      clearTimeout(timer)
+      clearTimeout(flashTimer)
     }
   }, [])
 
@@ -335,6 +362,29 @@ export default function Display() {
           display: flex;
           flex-direction: column;
         }
+        /* 最高价被刷新时的提示：1.8 秒淡出，现场远处也能看到 */
+        @keyframes dp-bid-flash {
+          0% { opacity: 0; transform: translate(-50%, -14px) scale(.9); }
+          12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+          78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); }
+        }
+        .dp-bid-flash {
+          position: fixed;
+          top: 6vh;
+          left: 50%;
+          z-index: 60;
+          padding: .8vh 1.6vw;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #FF8F1F, #E63946);
+          color: #fff;
+          font-weight: 800;
+          font-size: clamp(16px, 1.5vw, 32px);
+          letter-spacing: .05em;
+          box-shadow: 0 12px 34px rgba(230, 57, 70, .38);
+          animation: dp-bid-flash 1.8s ease forwards;
+          pointer-events: none;
+        }
         .dp-card {
           background: #241C16;
           border: 1px solid rgba(255,255,255,.16);
@@ -523,6 +573,10 @@ export default function Display() {
           )}
           {mode === 'photos' && <PhotoWall />}
         </div>
+      )}
+
+      {mode === 'auction' && bidFlash && (
+        <div className="dp-bid-flash" key={bidFlash.key}>🔔 新出价 {fmt(bidFlash.points)} 分</div>
       )}
 
       <DanmakuLayer
