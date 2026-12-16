@@ -77,6 +77,7 @@ export default function Login() {
               <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的工号</label>
               <input
                 className="input"
+                placeholder="例如：IA0000"
                 value={employeeNo}
                 onChange={(e) => setEmployeeNo(e.target.value)}
                 autoCapitalize="characters"
@@ -87,6 +88,7 @@ export default function Login() {
               <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的姓名</label>
               <input
                 className="input"
+                placeholder="例如：张三"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
