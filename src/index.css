@@ -189,7 +189,11 @@ body {
   font-weight: 600;
 }
 .badge-admin { background: #c62828; color: white; }
-.badge-gamemaster { background: #a66300; color: white; }
+.badge-gamemaster {
+  background: linear-gradient(135deg, #FFD166, #FF8F1F);
+  color: #3A1600;
+  font-weight: 800;
+}
 .badge-active { background: #0f7b5f; color: white; }
 .badge-pending { background: #a66300; color: white; }
 .badge-settled { background: #6b7280; color: white; }
