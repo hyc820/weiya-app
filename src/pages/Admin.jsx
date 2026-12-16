@@ -2312,6 +2312,7 @@ export default function Admin() {
             <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 8 }}>
               每行一人，格式：工号,姓名,部门,角色。
               角色可填 admin / gamemaster / employee，也可填 管理员 / 关主 / 员工。
+              部门用于个人页与大屏展示，可留空；员工登录时需输入工号 + 姓名，姓名必须与此处一致。
               已存在的工号只更新姓名、部门、角色，不影响积分和签到状态。
             </p>
 

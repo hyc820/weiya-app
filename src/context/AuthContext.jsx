@@ -17,18 +17,18 @@ export function AuthProvider({ children }) {
     setLoading(false)
   }, [])
 
-  // 用工号登录：一次请求完成查询、报到和排名计算
-  const login = async (employeeNo) => {
+  // 工号 + 姓名登录：一次请求完成查询、姓名校验、签到和排名计算
+  const login = async (employeeNo, name) => {
     const { data, error } = await supabase.rpc('login_employee', {
-      p_employee_no: employeeNo.trim()
+      p_employee_no: employeeNo.trim(),
+      p_name: (name || '').trim()
     })
 
     if (error) {
-      throw new Error(
-        error.message.includes('工号不存在')
-          ? '工号不存在，请联系管理员'
-          : error.message || '登录失败'
-      )
+      const msg = error.message || ''
+      if (msg.includes('姓名与工号不匹配')) throw new Error('姓名与工号不匹配，请重新输入')
+      if (msg.includes('工号不存在')) throw new Error('工号不存在，请联系管理员')
+      throw new Error(msg || '登录失败')
     }
 
     const emp = data && data[0]

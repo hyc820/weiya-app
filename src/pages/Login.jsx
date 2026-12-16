@@ -4,17 +4,22 @@ import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
   const [employeeNo, setEmployeeNo] = useState('')
+  const [name, setName] = useState('')
   const [error, setError] = useState('')
   const { login, employee, logout } = useAuth()
   const navigate = useNavigate()
 
-  const doLogin = async (empNo) => {
+  const doLogin = async (empNo, empName) => {
     if (!empNo.trim()) {
       setError('请输入工号')
       return
     }
+    if (!empName.trim()) {
+      setError('请输入姓名')
+      return
+    }
     try {
-      const emp = await login(empNo)
+      const emp = await login(empNo, empName)
       navigate(emp?.role === 'display' ? '/display' : '/')
     } catch (e) {
       setError(e.message || '登录失败')
@@ -23,7 +28,7 @@ export default function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault()
-    doLogin(employeeNo)
+    doLogin(employeeNo, name)
   }
 
   return (
@@ -77,6 +82,16 @@ export default function Login() {
               />
             </div>
 
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的姓名</label>
+              <input
+                className="input"
+                placeholder="与管理员导入的名单一致"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+
             {error && <div style={{ color: '#E63946', fontSize: 14, marginBottom: 12 }}>{error}</div>}
 
             <button className="btn btn-primary" type="submit">登 录</button>
@@ -84,8 +99,8 @@ export default function Login() {
 
           <p style={{ textAlign: 'center', color: '#6B7280', fontSize: 13, marginTop: 16 }}>
             {employee
-              ? '直接输入其他工号登录，会切换当前账号'
-              : '工号由管理员提前导入，如有问题请联系管理员'}
+              ? '直接输入其他工号与姓名登录，会切换当前账号'
+              : '工号与姓名由管理员提前导入，两项都需填写且必须对应'}
           </p>
         </div>
         </div>
