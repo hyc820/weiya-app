@@ -416,10 +416,11 @@ export const db = {
     return data || {}
   },
 
-  setBrandConfig: async (year, company, operatorId) => {
+  setBrandConfig: async (year, company, companyShort, operatorId) => {
     const { data, error } = await supabase.rpc('set_brand_config', {
       p_year: year,
       p_company: company,
+      p_company_short: companyShort,
       p_operator_id: operatorId
     })
     if (error) throw error

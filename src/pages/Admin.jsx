@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useBrand } from '../context/BrandContext'
+import { useBrand, brandText } from '../context/BrandContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
 import { GAMES } from '../lib/games'
@@ -113,15 +113,17 @@ export default function Admin() {
   const [displayMode, setDisplayMode] = useState('idle')
   const [screenBusy, setScreenBusy] = useState(false)
 
-  // ===== 品牌设置（年份 + 公司名） =====
+  // ===== 品牌设置（年份 + 公司全称 / 简称） =====
   const [brandYear, setBrandYear] = useState(brand?.year || '2027')
   const [brandCompany, setBrandCompany] = useState(brand?.company || '')
+  const [brandCompanyShort, setBrandCompanyShort] = useState(brand?.company_short || '')
   const [brandBusy, setBrandBusy] = useState(false)
 
   useEffect(() => {
     setBrandYear(brand?.year || '2027')
     setBrandCompany(brand?.company || '')
-  }, [brand?.year, brand?.company])
+    setBrandCompanyShort(brand?.company_short || '')
+  }, [brand?.year, brand?.company, brand?.company_short])
 
   // ===== 弹幕管理 =====
   const [danmakuMode, setDanmakuMode] = useState('off')
@@ -223,14 +225,14 @@ export default function Admin() {
 
   const fmtCount = (value) => Number(value || 0).toLocaleString('zh-CN')
 
-  // ===== 品牌设置（年份 + 公司名） =====
+  // ===== 品牌设置（年份 + 公司全称 / 简称） =====
   const handleSaveBrand = async () => {
     if (brandBusy) return
     setBrandBusy(true)
     try {
-      const saved = await db.setBrandConfig(brandYear, brandCompany, employee.id)
-      applyBrand(saved || { year: brandYear, company: brandCompany })
-      showMsg('✅ 品牌信息已更新，登录页、首页、大屏已同步')
+      const saved = await db.setBrandConfig(brandYear, brandCompany, brandCompanyShort, employee.id)
+      applyBrand(saved || { year: brandYear, company: brandCompany, company_short: brandCompanyShort })
+      showMsg('✅ 品牌信息已更新，手机端与大屏已同步')
     } catch (e) {
       showMsg('❌ ' + e.message)
     } finally {
@@ -2220,7 +2222,8 @@ export default function Admin() {
           >
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>🏷 品牌设置</h4>
             <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 10 }}>
-              年份与公司名会同步到登录页、首页导航、浏览器标签和大屏待机页；公司名可留空。
+              公司全称用于现场大屏（字号大、单独一行）；公司简称用于员工手机端（登录页、首页导航、浏览器标签）。
+              简称留空时会自动取全称前 6 字加省略号。
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input
@@ -2232,10 +2235,17 @@ export default function Admin() {
               />
               <input
                 className="input"
-                style={{ flex: 1, minWidth: 160, marginBottom: 0 }}
-                placeholder="公司名称（可留空）"
+                style={{ flex: 1, minWidth: 200, marginBottom: 0 }}
+                placeholder="公司全称（大屏显示，可留空）"
                 value={brandCompany}
                 onChange={(e) => setBrandCompany(e.target.value)}
+              />
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 150, marginBottom: 0 }}
+                placeholder="公司简称（手机端显示，可留空）"
+                value={brandCompanyShort}
+                onChange={(e) => setBrandCompanyShort(e.target.value)}
               />
               <button
                 className="btn btn-primary"
@@ -2246,11 +2256,14 @@ export default function Admin() {
                 {brandBusy ? '保存中…' : '保存'}
               </button>
             </div>
-            <p style={{ fontSize: 12, color: '#8A6D3B', marginTop: 8 }}>
-              预览：登录页「{[brandYear, brandCompany, '尾牙'].filter((x) => String(x || '').trim()).join(' ')}」 ·
-              首页「{[brandYear, brandCompany, '尾牙积分平台'].filter((x) => String(x || '').trim()).join(' ')}」 ·
-              大屏「{[brandYear, brandCompany, '尾牙现场'].filter((x) => String(x || '').trim()).join(' ')}」
-            </p>
+            <div style={{ fontSize: 12, color: '#8A6D3B', marginTop: 8, lineHeight: 1.7 }}>
+              手机端预览：登录页「
+              {brandText({ year: brandYear, company: brandCompany, company_short: brandCompanyShort }, '尾牙', { short: true })}」 ·
+              首页「
+              {brandText({ year: brandYear, company: brandCompany, company_short: brandCompanyShort }, '尾牙积分平台', { short: true })}」
+              <br />
+              大屏预览：待机页第一行「{brandCompany || '（未填公司全称）'}」 · 角标「{brandYear} 尾牙现场」
+            </div>
           </div>
 
           <div

@@ -398,6 +398,14 @@ export default function Display() {
           letter-spacing: 6px;
           color: #FFD166;
         }
+        .dp-company {
+          font-size: clamp(20px, 1.8vw, 36px);
+          font-weight: 900;
+          line-height: 1.15;
+          letter-spacing: 2px;
+          color: #FFD166;
+          margin-bottom: .5vh;
+        }
         .dp-title {
           font-size: clamp(22px, 2.4vw, 40px);
           font-weight: 900;
@@ -601,7 +609,8 @@ export default function Display() {
 
       <div className="dp-header">
         <div>
-          <div className="dp-brand">{brandText(brand, '尾牙现场')}</div>
+          {brand?.company && <div className="dp-company">{brand.company}</div>}
+          <div className="dp-brand">{brandText({ year: brand?.year }, '尾牙现场')}</div>
           <div className="dp-title">
             {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
           </div>
@@ -774,9 +783,22 @@ function DanmakuLayer({ mode, messages, config, compact }) {
 function IdleScene({ brand }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      {brand?.company && (
+        <div
+          style={{
+            fontSize: 'clamp(22px,2.6vw,54px)',
+            fontWeight: 900,
+            letterSpacing: 2,
+            color: '#FFD166',
+            marginBottom: '1.2vh'
+          }}
+        >
+          {brand.company}
+        </div>
+      )}
       <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
       <div style={{ fontSize: 'clamp(34px,5vw,90px)', fontWeight: 900, letterSpacing: 6, color: '#FFD166' }}>
-        {brandText(brand, '尾牙')}
+        {brandText({ year: brand?.year }, '尾牙')}
       </div>
       <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
         现 场 大 屏
