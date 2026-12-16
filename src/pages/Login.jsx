@@ -77,7 +77,6 @@ export default function Login() {
               <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的工号</label>
               <input
                 className="input"
-                placeholder="例如：EMP001"
                 value={employeeNo}
                 onChange={(e) => setEmployeeNo(e.target.value)}
                 autoCapitalize="characters"
@@ -88,7 +87,6 @@ export default function Login() {
               <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>请输入您的姓名</label>
               <input
                 className="input"
-                placeholder="与管理员导入的名单一致"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -101,8 +99,8 @@ export default function Login() {
 
           <p style={{ textAlign: 'center', color: '#6B7280', fontSize: 13, marginTop: 16 }}>
             {employee
-              ? '直接输入其他工号与姓名登录，会切换当前账号'
-              : '工号与姓名由管理员提前导入，两项都需填写且必须对应'}
+              ? '输入其他工号与姓名登录，会切换当前账号'
+              : '工号和姓名由主办方提前导入，若无法登录，请与主办方联系'}
           </p>
         </div>
         </div>
