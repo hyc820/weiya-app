@@ -608,9 +608,11 @@ export default function Display() {
       <div className="dp-header">
         <div>
           <div className="dp-brand">{headerBrand}</div>
-          <div className="dp-title">
-            {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
-          </div>
+          {mode !== 'idle' && (
+            <div className="dp-title">
+              {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
+            </div>
+          )}
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="dp-clock">{clock}</div>
