@@ -356,7 +356,6 @@ export default function Display() {
       ? Math.max(0, Math.ceil((new Date(item.end_time).getTime() - serverNow) / 1000))
       : 0
   const maxScore = Math.max(1, top[0]?.score || 0)
-  const clock = new Date(serverNow).toLocaleTimeString('zh-CN', { hour12: false })
   // 角标：公司全称放大（投到 LED 要能看清），年份尾牙降为小字
   const brandYearText = brandText({ year: brand?.year }, '尾牙')
   const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}` : ''
@@ -409,11 +408,12 @@ export default function Display() {
           color: rgba(255, 209, 102, .75);
         }
         .dp-title {
-          font-size: clamp(18px, 1.5vw, 28px);
-          font-weight: 800;
+          font-size: clamp(24px, 2.2vw, 38px);
+          font-weight: 900;
           line-height: 1.2;
-          margin-top: 0;
-          color: rgba(255, 255, 255, .92);
+          letter-spacing: 1px;
+          color: rgba(255, 255, 255, .95);
+          text-align: right;
         }
         .dp-clock {
           font-size: clamp(20px, 2vw, 34px);
@@ -611,26 +611,21 @@ export default function Display() {
       `}</style>
 
       <div className="dp-header">
-        <div>
-          <div className="dp-brand">
-            {brand?.company ? (
-              <>
-                {brand.company}
-                <span className="brand-year"> · {brandYearText}</span>
-              </>
-            ) : (
-              brandYearText
-            )}
-          </div>
-          {mode !== 'idle' && (
-            <div className="dp-title">
-              {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
-            </div>
+        <div className="dp-brand">
+          {brand?.company ? (
+            <>
+              {brand.company}
+              <span className="brand-year"> · {brandYearText}</span>
+            </>
+          ) : (
+            brandYearText
           )}
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="dp-clock">{clock}</div>
-        </div>
+        {mode !== 'idle' && (
+          <div className="dp-title">
+            {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
+          </div>
+        )}
       </div>
 
       {!loaded && (
