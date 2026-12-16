@@ -112,8 +112,8 @@ export default function Home() {
       {/* 功能按钮 */}
       <div className="btn-grid">
         <button className="btn btn-secondary" onClick={() => navigate('/announcement')}>📢 活动公告</button>
-        <button className="btn btn-secondary" onClick={() => navigate('/points')}>💰 我的积分</button>
         <button className="btn btn-secondary" onClick={() => navigate('/danmaku')}>💬 现场弹幕</button>
+        <button className="btn btn-secondary" onClick={() => navigate('/points')}>💰 我的积分</button>
         <button className="btn btn-secondary" onClick={() => navigate('/auction')}>🎁 竞标中心</button>
         <button className="btn btn-secondary" onClick={() => navigate('/game')}>🎮 闯关游戏</button>
         <button className="btn btn-secondary" onClick={() => navigate('/my-bids')}>📋 我的出价</button>
