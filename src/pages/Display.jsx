@@ -611,16 +611,18 @@ export default function Display() {
       `}</style>
 
       <div className="dp-header">
-        <div className="dp-brand">
-          {brand?.company ? (
-            <>
-              {brand.company}
-              <span className="brand-year"> · {brandYearText}</span>
-            </>
-          ) : (
-            brandYearText
-          )}
-        </div>
+        {mode !== 'idle' && (
+          <div className="dp-brand">
+            {brand?.company ? (
+              <>
+                {brand.company}
+                <span className="brand-year"> · {brandYearText}</span>
+              </>
+            ) : (
+              brandYearText
+            )}
+          </div>
+        )}
         {mode !== 'idle' && (
           <div className="dp-title">
             {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
@@ -792,9 +794,37 @@ function IdleScene({ brand }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
-      <div style={{ fontSize: 'clamp(34px,5vw,90px)', fontWeight: 900, letterSpacing: 6, color: '#FFD166' }}>
-        {brandText({ year: brand?.year }, '尾牙')}
-      </div>
+      {brand?.company ? (
+        <>
+          <div
+            style={{
+              fontSize: 'clamp(32px,3.6vw,58px)',
+              fontWeight: 900,
+              lineHeight: 1.2,
+              letterSpacing: 2,
+              color: '#FFD166',
+              maxWidth: '88vw'
+            }}
+          >
+            {brand.company}
+          </div>
+          <div
+            style={{
+              fontSize: 'clamp(18px,1.6vw,28px)',
+              fontWeight: 800,
+              letterSpacing: 6,
+              color: 'rgba(255,209,102,.85)',
+              marginTop: '1.2vh'
+            }}
+          >
+            {brandText({ year: brand?.year }, '尾牙')}
+          </div>
+        </>
+      ) : (
+        <div style={{ fontSize: 'clamp(34px,5vw,90px)', fontWeight: 900, letterSpacing: 6, color: '#FFD166' }}>
+          {brandText({ year: brand?.year }, '尾牙')}
+        </div>
+      )}
       <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
         现 场 大 屏
       </div>
