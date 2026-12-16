@@ -793,14 +793,14 @@ function DanmakuLayer({ mode, messages, config, compact }) {
 function IdleScene({ brand }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-      <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
+      <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2.8vh' }}>🎊</div>
       {brand?.company ? (
         <>
           <div
             style={{
-              fontSize: 'clamp(32px,3.6vw,58px)',
+              fontSize: 'clamp(36px,4vw,68px)',
               fontWeight: 900,
-              lineHeight: 1.2,
+              lineHeight: 1.25,
               letterSpacing: 2,
               color: '#FFD166',
               maxWidth: '88vw'
@@ -810,12 +810,12 @@ function IdleScene({ brand }) {
           </div>
           <div
             style={{
-              fontSize: 'clamp(32px,3.6vw,58px)',
+              fontSize: 'clamp(36px,4vw,68px)',
               fontWeight: 900,
-              lineHeight: 1.2,
+              lineHeight: 1.25,
               letterSpacing: 4,
               color: 'rgba(255,209,102,.92)',
-              marginTop: '1vh'
+              marginTop: '1.8vh'
             }}
           >
             {brandText({ year: brand?.year }, '尾牙')}
@@ -831,7 +831,7 @@ function IdleScene({ brand }) {
           fontSize: 'clamp(16px,1.8vw,32px)',
           fontWeight: 800,
           color: 'rgba(255,255,255,.82)',
-          marginTop: '1.4vh',
+          marginTop: '2.2vh',
           letterSpacing: 8
         }}
       >
