@@ -810,11 +810,12 @@ function IdleScene({ brand }) {
           </div>
           <div
             style={{
-              fontSize: 'clamp(18px,1.6vw,28px)',
-              fontWeight: 800,
-              letterSpacing: 6,
-              color: 'rgba(255,209,102,.85)',
-              marginTop: '1.2vh'
+              fontSize: 'clamp(32px,3.6vw,58px)',
+              fontWeight: 900,
+              lineHeight: 1.2,
+              letterSpacing: 4,
+              color: 'rgba(255,209,102,.92)',
+              marginTop: '1vh'
             }}
           >
             {brandText({ year: brand?.year }, '尾牙')}
@@ -825,7 +826,15 @@ function IdleScene({ brand }) {
           {brandText({ year: brand?.year }, '尾牙')}
         </div>
       )}
-      <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
+      <div
+        style={{
+          fontSize: 'clamp(16px,1.8vw,32px)',
+          fontWeight: 800,
+          color: 'rgba(255,255,255,.82)',
+          marginTop: '1.4vh',
+          letterSpacing: 8
+        }}
+      >
         现 场 大 屏
       </div>
     </div>
