@@ -12,6 +12,23 @@ export default defineConfig(({ command, mode }) => {
   return {
     base: process.env.GITHUB_PAGES ? '/weiya-app/' : '/',
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          // 三方库单独成块，便于浏览器长缓存
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return
+            if (id.includes('@supabase') || id.includes('phoenix') || id.includes('iceberg-js')) {
+              return 'vendor-supabase'
+            }
+            if (id.includes('react-router') || id.includes('@remix-run')) return 'vendor-router'
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) {
+              return 'vendor-react'
+            }
+          }
+        }
+      }
+    },
     server: {
       port: 5173,
       host: true
