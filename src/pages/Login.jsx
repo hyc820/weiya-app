@@ -40,7 +40,7 @@ export default function Login() {
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
           <div style={{ fontSize: 60, marginBottom: 16 }}>🎉</div>
           <h1 style={{ color: 'white', fontSize: 28, marginBottom: 8 }}>{brandText(brand, '尾牙', { short: true })}</h1>
-          <h2 style={{ color: 'white', fontSize: 18, fontWeight: 400, opacity: 0.9 }}>积分竞技暨竞标平台</h2>
+          <h2 style={{ color: 'white', fontSize: 18, fontWeight: 400, opacity: 0.9 }}>积分竞技平台</h2>
         </div>
 
         <div className="card">
