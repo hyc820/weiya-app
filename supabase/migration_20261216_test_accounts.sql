@@ -7,10 +7,10 @@
 
 INSERT INTO public.employees (employee_no, name, department, role)
 VALUES
-    ('TEST01', '测试管理员', '测试部', 'admin'),
-    ('TEST02', '测试关主', '测试部', 'gamemaster'),
-    ('TEST03', '测试员工', '测试部', 'employee'),
-    ('TEST04', '测试大屏', '测试部', 'display')
+    ('TEST01', '测试管理员', '验证部', 'admin'),
+    ('TEST02', '测试关主', '验证部', 'gamemaster'),
+    ('TEST03', '测试员工', '验证部', 'employee'),
+    ('TEST04', '测试大屏', '验证部', 'display')
 ON CONFLICT (employee_no) DO UPDATE
 SET name = EXCLUDED.name,
     department = EXCLUDED.department,
