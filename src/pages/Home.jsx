@@ -59,7 +59,7 @@ export default function Home() {
   return (
     <div className="app-container">
       <div className="navbar">
-        <span className="title" style={{ textAlign: 'center', lineHeight: 1.3, maxWidth: '68%' }}>{brandText(brand, '尾牙积分平台', { short: true })}</span>
+        <span className="title" style={{ textAlign: 'center', lineHeight: 1.3, maxWidth: '68%' }}>{brandText(brand, '尾牙积分竞技平台', { short: true })}</span>
         <button className="back-btn" onClick={logout}>退出</button>
       </div>
 

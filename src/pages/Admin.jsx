@@ -2260,7 +2260,7 @@ export default function Admin() {
               手机端预览：登录页「
               {brandText({ year: brandYear, company: brandCompany, company_short: brandCompanyShort }, '尾牙', { short: true })}」 ·
               首页「
-              {brandText({ year: brandYear, company: brandCompany, company_short: brandCompanyShort }, '尾牙积分平台', { short: true })}」
+              {brandText({ year: brandYear, company: brandCompany, company_short: brandCompanyShort }, '尾牙积分竞技平台', { short: true })}」
               <br />
               大屏预览：待机页第一行「{brandCompany || '（未填公司全称）'}」 · 角标「{brandYear} 尾牙现场」
             </div>
