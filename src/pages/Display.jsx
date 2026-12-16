@@ -357,6 +357,10 @@ export default function Display() {
       : 0
   const maxScore = Math.max(1, top[0]?.score || 0)
   const clock = new Date(serverNow).toLocaleTimeString('zh-CN', { hour12: false })
+  // 角标信息：活动身份（公司 + 年份尾牙）只占一行，把视觉重量让给画面标题
+  const headerBrand = brand?.company
+    ? `${brand.company} · ${brandText({ year: brand?.year }, '尾牙')}`
+    : brandText({ year: brand?.year }, '尾牙')
   const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}` : ''
   const danmakuCompact =
     (mode === 'auction' && auction?.mode === 'settled') ||
@@ -394,26 +398,17 @@ export default function Display() {
           margin-bottom: 1.6vh;
         }
         .dp-brand {
-          font-size: clamp(11px, .8vw, 14px);
-          font-weight: 600;
-          letter-spacing: 4px;
-          color: rgba(255, 209, 102, .72);
-          margin-bottom: .4vh;
-        }
-        .dp-company {
-          font-size: clamp(18px, 1.5vw, 30px);
-          font-weight: 900;
-          line-height: 1.2;
+          font-size: clamp(14px, 1.05vw, 20px);
+          font-weight: 800;
           letter-spacing: 1px;
-          color: #FFD166;
-          margin-bottom: .5vh;
-          white-space: nowrap;
+          color: rgba(255, 209, 102, .9);
+          margin-bottom: 1vh;
         }
         .dp-title {
-          font-size: clamp(22px, 2.4vw, 40px);
+          font-size: clamp(26px, 2.8vw, 46px);
           font-weight: 900;
           line-height: 1.15;
-          margin-top: 4px;
+          margin-top: 0;
         }
         .dp-clock {
           font-size: clamp(20px, 2vw, 34px);
@@ -612,8 +607,7 @@ export default function Display() {
 
       <div className="dp-header">
         <div>
-          <div className="dp-brand">{brandText({ year: brand?.year }, '尾牙现场')}</div>
-          {brand?.company && <div className="dp-company">{brand.company}</div>}
+          <div className="dp-brand">{headerBrand}</div>
           <div className="dp-title">
             {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
           </div>
