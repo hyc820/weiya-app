@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useBrand, brandText } from '../context/BrandContext'
 
 export default function Login() {
   const [employeeNo, setEmployeeNo] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const { login, employee, logout } = useAuth()
+  const { brand } = useBrand()
   const navigate = useNavigate()
 
   const doLogin = async (empNo, empName) => {
@@ -37,7 +39,7 @@ export default function Login() {
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 24px' }}>
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
           <div style={{ fontSize: 60, marginBottom: 16 }}>🎉</div>
-          <h1 style={{ color: 'white', fontSize: 28, marginBottom: 8 }}>2027尾牙</h1>
+          <h1 style={{ color: 'white', fontSize: 28, marginBottom: 8 }}>{brandText(brand, '尾牙')}</h1>
           <h2 style={{ color: 'white', fontSize: 18, fontWeight: 400, opacity: 0.9 }}>积分竞技暨竞标平台</h2>
         </div>
 

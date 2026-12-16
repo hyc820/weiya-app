@@ -409,6 +409,23 @@ export const db = {
     return data
   },
 
+  // 品牌信息（年份 + 公司名）
+  getBrandConfig: async () => {
+    const { data, error } = await supabase.rpc('get_brand_config')
+    if (error) throw error
+    return data || {}
+  },
+
+  setBrandConfig: async (year, company, operatorId) => {
+    const { data, error } = await supabase.rpc('set_brand_config', {
+      p_year: year,
+      p_company: company,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
   // 一键倒计时自动截标（管理员）
   startAuctionCountdown: async (itemId, seconds, operatorId) => {
     const { data, error } = await supabase.rpc('start_auction_countdown', {

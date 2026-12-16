@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useBrand } from '../context/BrandContext'
 import { supabase, db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
 import { GAMES } from '../lib/games'
@@ -61,6 +62,7 @@ function parseEmployeeCsv(text) {
 
 export default function Admin() {
   const { employee, refreshEmployee } = useAuth()
+  const { brand, applyBrand } = useBrand()
   const navigate = useNavigate()
   const location = useLocation()
   const [tab, setTab] = useState(null)
@@ -110,6 +112,16 @@ export default function Admin() {
   // ===== 展示大屏遥控 =====
   const [displayMode, setDisplayMode] = useState('idle')
   const [screenBusy, setScreenBusy] = useState(false)
+
+  // ===== 品牌设置（年份 + 公司名） =====
+  const [brandYear, setBrandYear] = useState(brand?.year || '2027')
+  const [brandCompany, setBrandCompany] = useState(brand?.company || '')
+  const [brandBusy, setBrandBusy] = useState(false)
+
+  useEffect(() => {
+    setBrandYear(brand?.year || '2027')
+    setBrandCompany(brand?.company || '')
+  }, [brand?.year, brand?.company])
 
   // ===== 弹幕管理 =====
   const [danmakuMode, setDanmakuMode] = useState('off')
@@ -210,6 +222,21 @@ export default function Admin() {
   }
 
   const fmtCount = (value) => Number(value || 0).toLocaleString('zh-CN')
+
+  // ===== 品牌设置（年份 + 公司名） =====
+  const handleSaveBrand = async () => {
+    if (brandBusy) return
+    setBrandBusy(true)
+    try {
+      const saved = await db.setBrandConfig(brandYear, brandCompany, employee.id)
+      applyBrand(saved || { year: brandYear, company: brandCompany })
+      showMsg('✅ 品牌信息已更新，登录页、首页、大屏已同步')
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    } finally {
+      setBrandBusy(false)
+    }
+  }
 
   // ===== 展示大屏遥控 =====
   const loadDisplayMode = async () => {
@@ -2182,6 +2209,50 @@ export default function Admin() {
       {/* 工具 */}
       {tab === 'tools' && (
         <div className="card">
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 16,
+              borderRadius: 12,
+              border: '1px solid #F3E1B5',
+              background: '#FFFDF5'
+            }}
+          >
+            <h4 style={{ fontSize: 15, marginBottom: 8 }}>🏷 品牌设置</h4>
+            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 10 }}>
+              年份与公司名会同步到登录页、首页导航、浏览器标签和大屏待机页；公司名可留空。
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                className="input"
+                style={{ width: 110, marginBottom: 0 }}
+                placeholder="年份"
+                value={brandYear}
+                onChange={(e) => setBrandYear(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+              />
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 160, marginBottom: 0 }}
+                placeholder="公司名称（可留空）"
+                value={brandCompany}
+                onChange={(e) => setBrandCompany(e.target.value)}
+              />
+              <button
+                className="btn btn-primary"
+                style={{ width: 'auto', padding: '10px 16px' }}
+                disabled={brandBusy}
+                onClick={handleSaveBrand}
+              >
+                {brandBusy ? '保存中…' : '保存'}
+              </button>
+            </div>
+            <p style={{ fontSize: 12, color: '#8A6D3B', marginTop: 8 }}>
+              预览：登录页「{[brandYear, brandCompany, '尾牙'].filter((x) => String(x || '').trim()).join(' ')}」 ·
+              首页「{[brandYear, brandCompany, '尾牙积分平台'].filter((x) => String(x || '').trim()).join(' ')}」 ·
+              大屏「{[brandYear, brandCompany, '尾牙现场'].filter((x) => String(x || '').trim()).join(' ')}」
+            </p>
+          </div>
+
           <div
             style={{
               marginBottom: 16,

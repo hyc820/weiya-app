@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useBrand, brandText } from '../context/BrandContext'
 import { supabase, db } from '../lib/supabase'
 
 export default function Home() {
   const { employee, logout, refreshEmployee } = useAuth()
+  const { brand } = useBrand()
   const navigate = useNavigate()
   const [announcements, setAnnouncements] = useState([])
   const [gameStatus, setGameStatus] = useState(null)
@@ -57,7 +59,7 @@ export default function Home() {
   return (
     <div className="app-container">
       <div className="navbar">
-        <span className="title">2027 尾牙积分平台</span>
+        <span className="title" style={{ textAlign: 'center', lineHeight: 1.3, maxWidth: '68%' }}>{brandText(brand, '尾牙积分平台')}</span>
         <button className="back-btn" onClick={logout}>退出</button>
       </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../context/AuthContext'
+import { useBrand, brandText } from '../context/BrandContext'
 import { db } from '../lib/supabase'
 import PhotoWall from '../components/PhotoWall'
 
@@ -28,6 +29,7 @@ const fmtCountdown = (seconds) => {
 
 export default function Display() {
   const { employee, logout } = useAuth()
+  const { brand, reloadBrand } = useBrand()
   const navigate = useNavigate()
 
   const [session, setSession] = useState(null)
@@ -244,6 +246,12 @@ export default function Display() {
     const t = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(t)
   }, [])
+
+  // 品牌信息（年份 / 公司名）每 30 秒同步一次，管理员改完大屏无需刷新
+  useEffect(() => {
+    const t = setInterval(reloadBrand, 30000)
+    return () => clearInterval(t)
+  }, [reloadBrand])
 
   const bumpControls = () => {
     setShowControls(true)
@@ -593,7 +601,7 @@ export default function Display() {
 
       <div className="dp-header">
         <div>
-          <div className="dp-brand">2027 尾牙现场</div>
+          <div className="dp-brand">{brandText(brand, '尾牙现场')}</div>
           <div className="dp-title">
             {mode === 'game' ? '数钱大作战' : mode === 'auction' ? '积分拍卖' : mode === 'photos' ? '照片墙' : '现场大屏'}
           </div>
@@ -609,7 +617,7 @@ export default function Display() {
 
       {loaded && (
         <div className="dp-scene" key={mode}>
-          {mode === 'idle' && <IdleScene />}
+          {mode === 'idle' && <IdleScene brand={brand} />}
           {mode === 'game' && (
             <GameScene
               session={session}
@@ -763,12 +771,12 @@ function DanmakuLayer({ mode, messages, config, compact }) {
   )
 }
 
-function IdleScene() {
+function IdleScene({ brand }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2vh' }}>🎊</div>
       <div style={{ fontSize: 'clamp(34px,5vw,90px)', fontWeight: 900, letterSpacing: 6, color: '#FFD166' }}>
-        2027 尾牙
+        {brandText(brand, '尾牙')}
       </div>
       <div style={{ fontSize: 'clamp(16px,1.8vw,32px)', color: 'rgba(255,255,255,.72)', marginTop: '1.4vh', letterSpacing: 8 }}>
         现 场 大 屏
