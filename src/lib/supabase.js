@@ -159,6 +159,17 @@ export const db = {
     return data
   },
 
+  // 暗标拍品：切换名称可见性（公开名称 ↔ 盲盒），结标前随时可切换
+  setAuctionItemVisibility: async (itemId, isBlind, operatorId) => {
+    const { data, error } = await supabase.rpc('set_auction_item_visibility', {
+      p_item_id: itemId,
+      p_is_blind: isBlind,
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data
+  },
+
   // 管理员给关主绑定游戏项目
   setEmployeeGame: async (employeeId, game, operatorId) => {
     const { data, error } = await supabase.rpc('set_employee_game', {

@@ -856,6 +856,22 @@ export default function Admin() {
     }
   }
 
+  // 暗标拍品：切换名称可见性（公开名称 ↔ 盲盒），结标前随时可切换
+  const handleToggleNameVisibility = async (item) => {
+    const nextBlind = !item.is_blind
+    const tip = nextBlind
+      ? `确认把「${adminItemLabel(item)}」改为不公开名称？\n结标前员工端与大屏只显示「盲盒${item.blind_no || 'N'}」，隐藏名称、图片与描述；结标后显示「盲盒N（真实名称）」。`
+      : `确认把「${adminItemLabel(item)}」改为公开名称？\n员工端与大屏将立即显示真实名称、图片与描述。`
+    if (!confirm(tip)) return
+    try {
+      const msg = await db.setAuctionItemVisibility(item.id, nextBlind, employee.id)
+      showMsg('✅ ' + msg)
+      loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
   // 关主绑定游戏
   const handleSetEmployeeGame = async (emp, game) => {
     try {
@@ -1529,12 +1545,19 @@ export default function Admin() {
                   onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
                 >立即结标</button>
               )}
-              {item.is_blind && (
+              {item.is_blind && !item.is_sealed && (
                 <button
                   className="btn btn-outline"
                   style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
                   onClick={() => handleRevealItem(item)}
                 >🔓 改为公开拍品</button>
+              )}
+              {item.is_sealed && item.status !== 'settled' && (
+                <button
+                  className="btn btn-outline"
+                  style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
+                  onClick={() => handleToggleNameVisibility(item)}
+                >{item.is_blind ? '🔓 公开名称' : '🎁 不公开名称（变盲盒）'}</button>
               )}
               <button
                 className="btn btn-outline"
