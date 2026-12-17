@@ -792,7 +792,7 @@ function DanmakuLayer({ mode, messages, config, compact }) {
 
 function IdleScene({ brand }) {
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', transform: 'translateY(-3vh)' }}>
       <div style={{ fontSize: 'clamp(60px,9vw,150px)', lineHeight: 1, marginBottom: '2.8vh' }}>🎊</div>
       {brand?.company ? (
         <>

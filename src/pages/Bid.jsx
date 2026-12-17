@@ -193,6 +193,21 @@ export default function Bid() {
       {message && <div className="toast">{message}</div>}
 
       <div className="card">
+        {item.image_url && (
+          <img
+            src={item.image_url}
+            alt={item.item_name}
+            style={{
+              width: '100%',
+              maxHeight: 280,
+              objectFit: 'contain',
+              background: '#F3F4F6',
+              borderRadius: 12,
+              marginBottom: 12,
+              display: 'block'
+            }}
+          />
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <h2 style={{ fontSize: 20 }}>{isAdmin ? adminItemLabel(item) : item.item_name}</h2>
