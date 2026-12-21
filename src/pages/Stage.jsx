@@ -89,6 +89,10 @@ export default function Stage() {
     session && session.status === 'running' && session.end_at
       ? Math.max(0, Math.ceil((new Date(session.end_at).getTime() - serverNow) / 1000))
       : 0
+  const readyLeft =
+    session && session.status === 'running' && session.start_at
+      ? Math.max(0, Math.ceil((new Date(session.start_at).getTime() - serverNow) / 1000))
+      : 0
   const finished = session && session.status === 'running' && remaining <= 0
   const showBoard = session && (session.status === 'running' || session.status === 'settled')
 
@@ -97,9 +101,11 @@ export default function Stage() {
     : session.status === 'waiting'
       ? '待开始'
       : session.status === 'running'
-        ? remaining > 0
-          ? `${remaining}s`
-          : '已结束'
+        ? readyLeft > 0
+          ? `${readyLeft}`
+          : remaining > 0
+            ? `${remaining}s`
+            : '已结束'
         : session.status === 'settled'
           ? '已结算'
           : '已取消'
@@ -117,7 +123,7 @@ export default function Stage() {
           color: #fff;
           overflow: hidden;
           position: relative;
-          padding: 3vh 4vw;
+          padding: 1.8vh 3.5vw;
           box-sizing: border-box;
         }
         @keyframes st-pop {
@@ -141,7 +147,7 @@ export default function Stage() {
         }
       `}</style>
 
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '2vh' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.2vh' }}>
         <div>
           <div style={{ fontSize: 'clamp(12px,1vw,16px)', letterSpacing: 6, color: '#FFD166' }}>尾牙热场</div>
           <h1 style={{ fontSize: 'clamp(32px,4vw,64px)', lineHeight: 1.05, marginTop: 6 }}>
@@ -162,11 +168,13 @@ export default function Stage() {
             {statusText}
           </div>
           <div style={{ fontSize: 'clamp(12px,1vw,16px)', opacity: 0.6, marginTop: 6 }}>
-            {session?.status === 'running' && remaining > 0
-              ? '剩余时间'
-              : session?.status === 'settled'
-                ? '本局已结算'
-                : '数钱大赛'}
+            {session?.status === 'running' && readyLeft > 0
+              ? '准备'
+              : session?.status === 'running' && remaining > 0
+                ? '剩余时间'
+                : session?.status === 'settled'
+                  ? '本局已结算'
+                  : '数钱大赛'}
           </div>
         </div>
       </div>
@@ -235,7 +243,7 @@ export default function Stage() {
             style={{
               display: 'flex',
               gap: '3vw',
-              marginBottom: '2vh',
+              marginBottom: '1.2vh',
               fontSize: 'clamp(13px,1.2vw,20px)',
               flexWrap: 'wrap'
             }}
@@ -264,7 +272,7 @@ export default function Stage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1vh' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55vh' }}>
             {top.map((p, i) => (
               <div
                 key={p.employee_id}
@@ -272,7 +280,7 @@ export default function Stage() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '1.2vw',
-                  padding: '1.1vh 1.4vw',
+                  padding: '0.6vh 1.2vw',
                   borderRadius: 12,
                   background:
                     i === 0

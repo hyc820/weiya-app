@@ -52,6 +52,7 @@ export default function MoneyGame({ live = false }) {
   const phaseRef = useRef(phase)
   const sessionRef = useRef(null)
   const deadlineRef = useRef(0) // 本机时间戳：本局结束时刻
+  const playStartRef = useRef(0) // 本机时间戳：统一开赛时刻
   const submittedRef = useRef(false)
   const playedRef = useRef(false)
 
@@ -263,8 +264,8 @@ export default function MoneyGame({ live = false }) {
     setPhase('countdown')
   }
 
-  // 正式对局：按服务器剩余时间开始
-  const beginLive = (s, remain, endLocal) => {
+  // 正式对局：按服务器统一开赛时刻与剩余时间开始
+  const beginLive = (s, remain, endLocal, startLocal) => {
     if (!s || remain <= 0) return
     ensureAudio()
     sessionRef.current = s
@@ -275,9 +276,11 @@ export default function MoneyGame({ live = false }) {
     setDuration(d)
     setRemaining(remain)
     deadlineRef.current = endLocal || Date.now() + remain * 1000
+    playStartRef.current = startLocal || (endLocal ? endLocal - d * 1000 : Date.now())
     setSubmitError('')
-    if (remain > 3) {
-      setCountdown(3)
+    const readyLeft = Math.ceil((playStartRef.current - Date.now()) / 1000)
+    if (readyLeft > 0) {
+      setCountdown(readyLeft)
       setPhase('countdown')
     } else {
       setPhase('playing')
@@ -354,6 +357,7 @@ export default function MoneyGame({ live = false }) {
         if (s.status === 'running') {
           const offset = new Date(s.server_now).getTime() - Date.now()
           const endLocal = new Date(s.end_at).getTime() - offset
+          const startLocal = s.start_at ? new Date(s.start_at).getTime() - offset : null
           const remain = Math.max(0, Math.ceil((endLocal - Date.now()) / 1000))
           if (remain <= 0) {
             await refreshMyResult(s)
@@ -368,7 +372,7 @@ export default function MoneyGame({ live = false }) {
             setPhase('ended')
             return
           }
-          beginLive(s, remain, endLocal)
+          beginLive(s, remain, endLocal, startLocal)
           return
         }
         if (s.status === 'settled') {
@@ -447,23 +451,25 @@ export default function MoneyGame({ live = false }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, session?.id, session?.status, employee?.id])
 
-  // 倒计时
+  // 倒计时（正式对局：数到服务器统一开赛时刻）
   useEffect(() => {
     if (phase !== 'countdown') return
     if (live) {
-      const left = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
-      if (left <= 0) {
-        setPhase('ended')
-        return
+      const tick = () => {
+        const readyLeft = Math.ceil((playStartRef.current - Date.now()) / 1000)
+        if (readyLeft <= 0) {
+          setPhase('playing')
+          return
+        }
+        if (readyLeft !== countdown) {
+          setCountdown(readyLeft)
+          tone(readyLeft === 1 ? 760 : 540, 0.1, 'square', 0.05)
+        }
+        setRemaining(Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)))
       }
-      if (countdown <= 0) {
-        setPhase('playing')
-        return
-      }
-      setRemaining(left)
-      tone(countdown === 1 ? 760 : 540, 0.1, 'square', 0.05)
-      const t = setTimeout(() => setCountdown((c) => c - 1), 800)
-      return () => clearTimeout(t)
+      tick()
+      const t = setInterval(tick, 120)
+      return () => clearInterval(t)
     }
     if (countdown <= 0) {
       setPhase('playing')
@@ -473,7 +479,7 @@ export default function MoneyGame({ live = false }) {
     const t = setTimeout(() => setCountdown((c) => c - 1), 800)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, countdown])
+  }, [phase, countdown, live])
 
   // 计时
   useEffect(() => {

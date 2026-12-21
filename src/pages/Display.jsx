@@ -350,6 +350,10 @@ export default function Display() {
     session && session.status === 'running' && session.end_at
       ? Math.max(0, Math.ceil((new Date(session.end_at).getTime() - serverNow) / 1000))
       : 0
+  const gameReady =
+    session && session.status === 'running' && session.start_at
+      ? Math.max(0, Math.ceil((new Date(session.start_at).getTime() - serverNow) / 1000))
+      : 0
   const item = auction?.item
   const itemRemaining =
     item && auction.mode === 'active' && item.end_time
@@ -645,6 +649,7 @@ export default function Display() {
               lobbyCount={lobbyCount}
               maxScore={maxScore}
               remaining={gameRemaining}
+              ready={gameReady}
               joinUrl={joinUrl}
             />
           )}
@@ -841,7 +846,7 @@ function IdleScene({ brand }) {
   )
 }
 
-function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinUrl }) {
+function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready, joinUrl }) {
   if (!session || session.status === 'cancelled') {
     return (
       <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
@@ -902,7 +907,7 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
         <div>
           <div style={{ fontSize: 'clamp(13px,1.1vw,18px)', color: 'rgba(255,255,255,.72)', letterSpacing: 2 }}>
             {session.title ? `${session.title} · ` : ''}
-            {session.status === 'settled' ? '最终排名 · 获得积分' : '距离结束'}
+            {session.status === 'settled' ? '最终排名 · 获得积分' : ready > 0 ? '全员准备' : '距离结束'}
           </div>
           <div
             style={{
@@ -910,10 +915,10 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, joinU
               fontWeight: 900,
               lineHeight: 1,
               fontVariantNumeric: 'tabular-nums',
-              color: session.status === 'settled' ? '#7CE0D3' : remaining <= 10 ? '#FF7A7A' : '#FFD166'
+              color: session.status === 'settled' ? '#7CE0D3' : ready > 0 ? '#FFD166' : remaining <= 10 ? '#FF7A7A' : '#FFD166'
             }}
           >
-            {session.status === 'settled' ? '已结算' : remaining > 0 ? `${remaining}s` : '时间到'}
+            {session.status === 'settled' ? '已结算' : ready > 0 ? `${ready}` : remaining > 0 ? `${remaining}s` : '时间到'}
           </div>
         </div>
 
@@ -1003,53 +1008,128 @@ function AuctionScene({ auction, remaining }) {
 
   if (auction.mode === 'settled') {
     return (
-      <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <div style={{ fontSize: 'clamp(16px,1.4vw,26px)', color: 'rgba(255,255,255,.78)', letterSpacing: 3 }}>
-          本件拍品
-        </div>
-        <div style={{ fontSize: 'clamp(22px,2.6vw,46px)', fontWeight: 800, marginTop: 6, maxWidth: 'min(860px, 88vw)', color: 'rgba(255,255,255,.9)', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-          {item.item_name}
-        </div>
+      <div className="dp-card" style={{ flex: 1, padding: '2.6vh 2.2vw' }}>
+        <div
+          className="dp-auction-live"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '0.9fr 1.1fr',
+            gap: '2.4vw',
+            flex: 1,
+            minHeight: 0,
+            alignItems: 'stretch'
+          }}
+        >
+          {/* 左：物品名称 + 图片 */}
+          <div
+            style={{
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '2vh',
+              padding: '2vh',
+              boxSizing: 'border-box',
+              textAlign: 'center'
+            }}
+          >
+            <div
+              style={{
+                fontSize: 'clamp(28px,3.2vw,58px)',
+                fontWeight: 900,
+                lineHeight: 1.15,
+                maxWidth: '100%',
+                wordBreak: 'break-word',
+                color: '#fff'
+              }}
+            >
+              {item.item_name}
+            </div>
+            {item.image_url ? (
+              <img
+                src={item.image_url}
+                alt={item.item_name}
+                style={{
+                  maxHeight: '44vh',
+                  maxWidth: '100%',
+                  borderRadius: 20,
+                  objectFit: 'contain',
+                  boxShadow: '0 20px 60px rgba(0,0,0,.35)'
+                }}
+              />
+            ) : (
+              <div style={{ fontSize: 'clamp(110px,13vw,210px)', lineHeight: 1 }}>🎁</div>
+            )}
+          </div>
 
-        {item.is_trial ? (
-          <>
-            <div style={{ fontSize: 'clamp(34px,4.5vw,80px)', fontWeight: 900, color: '#7CE0D3', marginTop: '3vh' }}>
-              🧪 试拍结束
+          {/* 右：得标资讯 + 统计 */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ fontSize: 'clamp(15px,1.35vw,24px)', color: 'rgba(255,255,255,.78)', letterSpacing: 3 }}>
+              {item.is_trial ? '🧪 试拍 · 得 标 者' : '得 标 者'}
             </div>
-            <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.72)', marginTop: 8 }}>
-              冻结积分已原路退回 · 不产生得标者
-            </div>
-            <div style={{ fontSize: 'clamp(26px,3vw,52px)', fontWeight: 900, color: '#FFD166', marginTop: '2vh' }}>
-              试拍最高价 {fmt(auction.stats?.highest_bid)} 分
-            </div>
-          </>
-        ) : auction.winner ? (
-          <>
-            <div style={{ fontSize: 'clamp(16px,1.4vw,26px)', color: 'rgba(255,255,255,.78)', letterSpacing: 3, marginTop: '3vh' }}>
-              得 标 者
-            </div>
-            <div style={{ fontSize: 'clamp(46px,6vw,110px)', fontWeight: 800, color: '#FFD166', lineHeight: 1.05, maxWidth: 'min(1000px, 92vw)', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'break-word', animation: 'dp-pop .6s ease-out' }}>
-              {auction.winner.name}
-            </div>
-            <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.72)', marginTop: 6 }}>
-              {auction.winner.department} · {auction.winner.employee_no}
-            </div>
-            {Number(auction.stats?.tied_highest_count) > 1 && (
-              <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.78)', marginTop: '1.2vh' }}>
-                同价 {fmt(auction.winner.win_points)} 分 · {fmt(auction.stats.tied_highest_count)} 人并列 · 先出价者得标
+
+            {auction.winner ? (
+              <>
+                <div
+                  style={{
+                    fontSize: 'clamp(44px,5.6vw,104px)',
+                    fontWeight: 800,
+                    color: '#FFD166',
+                    lineHeight: 1.05,
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    wordBreak: 'break-word',
+                    animation: 'dp-pop .6s ease-out'
+                  }}
+                >
+                  {auction.winner.name}
+                </div>
+                <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.72)', marginTop: 6 }}>
+                  {auction.winner.department} · {auction.winner.employee_no}
+                </div>
+                {Number(auction.stats?.tied_highest_count) > 1 && (
+                  <div style={{ fontSize: 'clamp(13px,1.15vw,20px)', color: 'rgba(255,255,255,.78)', marginTop: '1.2vh' }}>
+                    同价 {fmt(auction.winner.win_points)} 分 · {fmt(auction.stats.tied_highest_count)} 人并列 · 先出价者得标
+                  </div>
+                )}
+                {item.is_trial && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignSelf: 'flex-start',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginTop: '1.4vh',
+                      background: 'rgba(42,157,143,.2)',
+                      color: '#7CE0D3',
+                      border: '1px solid rgba(42,157,143,.55)',
+                      borderRadius: 999,
+                      padding: '6px 16px',
+                      fontSize: 'clamp(13px,1.1vw,19px)',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    🧪 试拍 · 积分不实际扣除
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.72)', marginTop: '2.4vh' }}>
+                {item.is_trial ? `试拍最高价 ${fmt(auction.stats?.highest_bid)} 分 · 无得标者` : '本件流标（无人出价）'}
               </div>
             )}
-          </>
-        ) : (
-          <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.72)', marginTop: '4vh' }}>
-            本件流标（无人出价）
-          </div>
-        )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.4vw', marginTop: '4vh', width: 'min(1040px, 94vw)' }}>
-          <BigStat label={auction.winner ? '得标价' : '最高价'} value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
-          <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
-          <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.2vw', marginTop: '3.4vh' }}>
+              <BigStat label={auction.winner ? '得标价' : '最高价'} value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
+              <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
+              <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
+            </div>
+          </div>
         </div>
       </div>
     )

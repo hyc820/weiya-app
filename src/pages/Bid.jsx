@@ -238,7 +238,7 @@ export default function Bid() {
             <div className="card" style={{ background: '#E8F5E9' }}>
               <div style={{ fontWeight: 700, color: '#0F7B5F', marginBottom: 4 }}>🧪 试拍商品</div>
               <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.6 }}>
-                本次出价只做演练，和正式拍卖一样会暂时冻结积分；截标后所有冻结积分原路退回，不扣分、不产生得标者。
+                本次出价只做演练，和正式拍卖一样会暂时冻结积分并公布得标者；截标后所有冻结积分原路退回，不实际扣分。
               </div>
             </div>
           )}
@@ -344,120 +344,99 @@ export default function Bid() {
           <div className="card">
             <h3 style={{ marginBottom: 12 }}>{item.is_trial ? '试拍结果' : '竞标结果'}</h3>
 
-            {item.is_trial ? (
-              <>
-                <div style={{ padding: 14, background: '#E8F5E9', borderRadius: 10, marginBottom: 10 }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: '#0F7B5F' }}>🧪 试拍已结束</div>
-                  <div style={{ fontSize: 13, color: '#5A6069', marginTop: 6, lineHeight: 1.6 }}>
-                    所有冻结积分已原路退回，本次不扣分、不产生得标者。感谢大家参与演练。
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', textAlign: 'center' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#6B7280' }}>试拍最高价</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, color: '#C2410C', marginTop: 2 }}>
-                      {detail?.highest_bid ?? '-'}
-                    </div>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bidder_count ?? '-'}</div>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bid_count ?? '-'}</div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div style={{ padding: 14, background: '#FFF8E1', borderRadius: 10, marginBottom: 10 }}>
-                  <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>获得物品者</div>
-                  {winner ? (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <span style={{ fontSize: 20, fontWeight: 700 }}>{winner.name}</span>
-                        <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
-                          {winner.department} · {winner.employee_no}
-                        </span>
-                        {tiedWinner?.created_at && (
-                          <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
-                            出价时间：{fmtTime(tiedWinner.created_at)}
-                          </div>
-                        )}
+            <div style={{ padding: 14, background: item.is_trial ? '#E8F5E9' : '#FFF8E1', borderRadius: 10, marginBottom: 10 }}>
+              <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
+                {item.is_trial ? '🧪 试拍得标者（积分不实际扣除）' : '获得物品者'}
+              </div>
+              {winner ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: 20, fontWeight: 700 }}>{winner.name}</span>
+                    <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
+                      {winner.department} · {winner.employee_no}
+                    </span>
+                    {tiedWinner?.created_at && (
+                      <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                        出价时间：{fmtTime(tiedWinner.created_at)}
                       </div>
-                      <span style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
-                        {winner.win_points} 分
-                      </span>
-                    </div>
-                  ) : (
-                    <div style={{ color: '#6B7280', fontSize: 14 }}>流标（无人出价）</div>
-                  )}
-                </div>
-
-                <div style={{ padding: 14, background: '#f5f5f7', borderRadius: 10 }}>
-                  <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
-                    出价最高者{highestBidders.length > 1 ? `（${highestBidders.length} 人同价）` : ''}
+                    )}
                   </div>
-                  {highestBidders.length > 0 ? (
-                    <>
-                      {highestBidders.map((b) => {
-                        const isTieWinner = highestBidders.length > 1 && tiedWinner === b
-                        return (
-                          <div
-                            key={`${b.employee_no}-${b.created_at}`}
-                            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}
-                          >
-                            <div>
-                              <div>
-                                <span style={{ fontSize: 17, fontWeight: 600 }}>{b.name}</span>
-                                <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
-                                  {b.department} · {b.employee_no}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
-                                出价时间：{fmtTime(b.created_at)}
-                              </div>
-                            </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
-                                {b.bid_points} 分
-                              </div>
-                              {highestBidders.length > 1 && (
-                                <span className={`badge ${isTieWinner ? 'badge-active' : 'badge-settled'}`} style={{ marginTop: 4 }}>
-                                  {isTieWinner ? '🏆 得标' : '出价较晚'}
-                                </span>
-                              )}
-                            </div>
+                  <span style={{ fontSize: 20, fontWeight: 700, color: '#C2410C' }}>
+                    {winner.win_points} 分
+                  </span>
+                </div>
+              ) : (
+                <div style={{ color: '#6B7280', fontSize: 14 }}>
+                  {item.is_trial ? '试拍无人出价，冻结积分已退回' : '流标（无人出价）'}
+                </div>
+              )}
+              {item.is_trial && winner && (
+                <div style={{ fontSize: 13, color: '#0F7B5F', marginTop: 8, lineHeight: 1.6 }}>
+                  本次为试拍，冻结积分已原路退回，不实际扣分。
+                </div>
+              )}
+            </div>
+
+            <div style={{ padding: 14, background: '#f5f5f7', borderRadius: 10 }}>
+              <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
+                出价最高者{highestBidders.length > 1 ? `（${highestBidders.length} 人同价）` : ''}
+              </div>
+              {highestBidders.length > 0 ? (
+                <>
+                  {highestBidders.map((b) => {
+                    const isTieWinner = highestBidders.length > 1 && tiedWinner === b
+                    return (
+                      <div
+                        key={`${b.employee_no}-${b.created_at}`}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}
+                      >
+                        <div>
+                          <div>
+                            <span style={{ fontSize: 17, fontWeight: 600 }}>{b.name}</span>
+                            <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
+                              {b.department} · {b.employee_no}
+                            </span>
                           </div>
-                        )
-                      })}
-                      {highestBidders.length > 1 && (
-                        <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
-                          最高出价共有 {highestBidders.length} 人相同（{detail?.highest_bid} 分）。
-                          按规则「出价金额相同时，以出价时间较早者得标」，
-                          由 <b>{tiedWinner?.name}</b>（{fmtTime(tiedWinner?.created_at)} 出价）获得。
+                          <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                            出价时间：{fmtTime(b.created_at)}
+                          </div>
                         </div>
-                      )}
-                    </>
-                  ) : (
-                    <div style={{ color: '#6B7280' }}>无</div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
+                            {b.bid_points} 分
+                          </div>
+                          {highestBidders.length > 1 && (
+                            <span className={`badge ${isTieWinner ? 'badge-active' : 'badge-settled'}`} style={{ marginTop: 4 }}>
+                              {isTieWinner ? '🏆 得标' : '出价较晚'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {highestBidders.length > 1 && (
+                    <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
+                      最高出价共有 {highestBidders.length} 人相同（{detail?.highest_bid} 分）。
+                      按规则「出价金额相同时，以出价时间较早者得标」，
+                      由 <b>{tiedWinner?.name}</b>（{fmtTime(tiedWinner?.created_at)} 出价）获得。
+                    </div>
                   )}
-                </div>
+                </>
+              ) : (
+                <div style={{ color: '#6B7280' }}>无</div>
+              )}
+            </div>
 
-                <div style={{ display: 'flex', marginTop: 14, textAlign: 'center' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bidder_count ?? '-'}</div>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
-                    <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bid_count ?? '-'}</div>
-                  </div>
-                </div>
-              </>
-            )}
+            <div style={{ display: 'flex', marginTop: 14, textAlign: 'center' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>出价人数</div>
+                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bidder_count ?? '-'}</div>
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>出价总次数</div>
+                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>{detail?.bid_count ?? '-'}</div>
+              </div>
+            </div>
           </div>
 
           {detail && (

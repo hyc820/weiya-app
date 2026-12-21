@@ -5,7 +5,18 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://your-project.supabase.co'
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'your-anon-key'
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// 统一请求超时：现场网络/数据库抖动时让请求快速失败并提示重试，
+// 避免请求无限挂起导致「登录一直转圈无法登录」「数钱大作战卡住」。
+const REQUEST_TIMEOUT_MS = 20000
+const fetchWithTimeout = (url, options) => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer))
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchWithTimeout }
+})
 
 // 数据库函数调用封装（保证事务原子性）
 export const db = {

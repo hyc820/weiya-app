@@ -16,6 +16,7 @@ const MODE_LABEL = {
 export default function Danmaku() {
   const { employee } = useAuth()
   const navigate = useNavigate()
+  const isAdmin = employee?.role === 'admin'
 
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
@@ -123,7 +124,9 @@ export default function Danmaku() {
     setSending(true)
     setError('')
     try {
-      const row = await db.sendDanmaku(employee.id, content)
+      const row = isAdmin
+        ? await db.sendOfficialDanmaku(employee.id, content)
+        : await db.sendDanmaku(employee.id, content)
       if (row?.id) {
         afterRef.current = Math.max(afterRef.current || 0, Number(row.id))
         setMessages((prev) => {

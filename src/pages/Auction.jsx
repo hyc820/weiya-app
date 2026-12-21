@@ -178,9 +178,28 @@ export default function Auction() {
           <>
             <button
               onClick={() => setShowSettled((v) => !v)}
-              style={{ width: '100%', marginTop: 16, background: 'none', border: 'none', color: '#6B7280', fontSize: 13, padding: '8px 0', cursor: 'pointer' }}
+              style={{
+                width: '100%',
+                marginTop: 18,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                background: 'linear-gradient(135deg, #FFF3E0, #FFE8CC)',
+                border: '1px solid #F3C87B',
+                color: '#B26A00',
+                fontSize: 16,
+                fontWeight: 700,
+                padding: '12px 0',
+                borderRadius: 12,
+                cursor: 'pointer'
+              }}
             >
-              已结标 {settledItems.length} 件 {showSettled ? '▴' : '▾'}
+              <span>已结标</span>
+              <span style={{ fontSize: 22, fontWeight: 800, color: '#C2410C', lineHeight: 1 }}>
+                {settledItems.length}
+              </span>
+              <span>件 {showSettled ? '▴' : '▾'}</span>
             </button>
             {showSettled && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 8 }}>

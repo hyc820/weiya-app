@@ -28,6 +28,9 @@ export function AuthProvider({ children }) {
       const msg = error.message || ''
       if (msg.includes('姓名与工号不匹配')) throw new Error('姓名与工号不匹配，请重新输入')
       if (msg.includes('工号不存在')) throw new Error('工号不存在，请联系管理员')
+      if (/abort|aborted|timeout|timed out|failed to fetch|network/i.test(msg)) {
+        throw new Error('网络超时或异常，请重试')
+      }
       throw new Error(msg || '登录失败')
     }
 

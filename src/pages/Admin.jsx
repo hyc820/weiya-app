@@ -638,7 +638,7 @@ export default function Admin() {
     runGameAction(
       () => db.startGameSession(gameCurrent.id, employee.id),
       '',
-      `确认开始「${gameCurrent.title}」？开始后全员手机进入 ${gameCurrent.duration_seconds} 秒倒计时。`
+      `确认开始「${gameCurrent.title}」？开始后全员手机先进入 3 秒准备倒计时，再进入 ${gameCurrent.duration_seconds} 秒游戏，所有人同时开始、同时结束。`
     )
 
   const handleEndGame = () =>
@@ -782,7 +782,7 @@ export default function Admin() {
 
   const handleSettle = async (itemId, itemName, isTrial) => {
     const tip = isTrial
-      ? `确认结束试拍「${itemName}」？\n结束后所有冻结积分原路退回，不扣分、不产生得标者。`
+      ? `确认结束试拍「${itemName}」？\n结束后公布得标者，但所有冻结积分原路退回、不实际扣分。`
       : `确认结算「${itemName}」？结算后不可撤销。`
     if (!confirm(tip)) return
     try {
@@ -1460,7 +1460,7 @@ export default function Admin() {
                 </div>
                 <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
                   {form.isTrial
-                    ? '试拍：员工照常冻结积分出价，结标后所有冻结积分原路退回，不扣分、不产生得标者。'
+                    ? '试拍：员工照常冻结积分出价，结标后公布得标者（与正式拍卖一致），但所有冻结积分原路退回、不实际扣分。'
                     : form.isSealed
                       ? '暗标：每名员工只能出价一次，出价后不可修改、不可撤销；竞拍期间大屏不显示最高价，结标后统一揭晓。'
                       : form.isBlind

@@ -13,6 +13,7 @@ export default function GameMaster() {
   const [completedGames, setCompletedGames] = useState([])
   const [message, setMessage] = useState('')
   const [scanning, setScanning] = useState(false)
+  const [adding, setAdding] = useState(false)
   const scannerRef = useRef(null)
   const scannerContainerId = 'qr-reader'
   const isWeChat = /MicroMessenger/i.test(navigator.userAgent)
@@ -103,11 +104,13 @@ export default function GameMaster() {
   }, [])
 
   const handleAddPoint = async (points) => {
+    if (adding) return
     const gameName = selectedGame || assignedGame?.name
     if (!target || !gameName) {
       setMessage('请先选择游戏')
       return
     }
+    setAdding(true)
     try {
       const result = await db.addGamePoint(target.id, gameName, points, employee.name)
       const bonus = Number(result?.bonus_points || 0)
@@ -125,6 +128,8 @@ export default function GameMaster() {
       setSelectedGame('')
     } catch (e) {
       setMessage('❌ ' + e.message)
+    } finally {
+      setAdding(false)
     }
   }
 
@@ -305,10 +310,10 @@ export default function GameMaster() {
                     <button
                       key={o.points}
                       className="btn btn-success"
-                      disabled={done}
+                      disabled={done || adding}
                       onClick={() => handleAddPoint(o.points)}
                     >
-                      +{o.points} 分 · {o.label}
+                      {adding ? '加分中…' : `+${o.points} 分 · ${o.label}`}
                     </button>
                   ))}
                 </div>
@@ -318,6 +323,10 @@ export default function GameMaster() {
               </div>
             )
           })()}
+
+          <div style={{ margin: '12px 0' }}>
+            <button className="btn btn-outline" onClick={reset}>扫描下一位员工</button>
+          </div>
 
           {completedGames.length > 0 && (
             <div className="card">
@@ -350,10 +359,6 @@ export default function GameMaster() {
               ))}
             </div>
           )}
-
-          <div style={{ margin: 12 }}>
-            <button className="btn btn-outline" onClick={reset}>扫描下一位员工</button>
-          </div>
         </>
       )}
     </div>
