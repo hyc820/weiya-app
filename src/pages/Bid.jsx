@@ -456,6 +456,7 @@ export default function Bid() {
 function BidDetail({ detail, title, showSummary = true }) {
   const bids = detail.bids || []
   const highest = detail.highest_bid
+  const winner = detail.winner
 
   return (
     <div className="card">
@@ -485,13 +486,14 @@ function BidDetail({ detail, title, showSummary = true }) {
       ) : (
         bids.map((b, idx) => {
           const isHighest = highest !== null && b.bid_points === highest
+          const isWinner = winner && b.employee_no === winner.employee_no && b.bid_points === winner.win_points
           return (
             <div className="list-item" key={`${b.employee_no}-${b.created_at}-${idx}`}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 500, fontSize: 14 }}>
                   {b.name}
                   <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>{b.employee_no}</span>
-                  {isHighest && <span style={{ marginLeft: 6, fontSize: 13 }}>🏆</span>}
+                  {isWinner && <span style={{ marginLeft: 6, fontSize: 13 }}>🏆</span>}
                 </div>
                 <div style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                   {fmtTime(b.created_at)}
