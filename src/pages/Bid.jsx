@@ -377,55 +377,47 @@ export default function Bid() {
               )}
             </div>
 
-            <div style={{ padding: 14, background: '#f5f5f7', borderRadius: 10 }}>
-              <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
-                出价最高者{highestBidders.length > 1 ? `（${highestBidders.length} 人同价）` : ''}
-              </div>
-              {highestBidders.length > 0 ? (
-                <>
-                  {highestBidders.map((b) => {
-                    const isTieWinner = highestBidders.length > 1 && tiedWinner === b
-                    return (
-                      <div
-                        key={`${b.employee_no}-${b.created_at}`}
-                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}
-                      >
+            {highestBidders.length > 1 && (
+              <div style={{ padding: 14, background: '#f5f5f7', borderRadius: 10 }}>
+                <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 6 }}>
+                  出价最高者（{highestBidders.length} 人同价）
+                </div>
+                {highestBidders.map((b) => {
+                  const isTieWinner = tiedWinner === b
+                  return (
+                    <div
+                      key={`${b.employee_no}-${b.created_at}`}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}
+                    >
+                      <div>
                         <div>
-                          <div>
-                            <span style={{ fontSize: 17, fontWeight: 600 }}>{b.name}</span>
-                            <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
-                              {b.department} · {b.employee_no}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
-                            出价时间：{fmtTime(b.created_at)}
-                          </div>
+                          <span style={{ fontSize: 17, fontWeight: 600 }}>{b.name}</span>
+                          <span style={{ fontSize: 13, color: '#6B7280', marginLeft: 6 }}>
+                            {b.department} · {b.employee_no}
+                          </span>
                         </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
-                            {b.bid_points} 分
-                          </div>
-                          {highestBidders.length > 1 && (
-                            <span className={`badge ${isTieWinner ? 'badge-active' : 'badge-settled'}`} style={{ marginTop: 4 }}>
-                              {isTieWinner ? '🏆 得标' : '出价较晚'}
-                            </span>
-                          )}
+                        <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                          出价时间：{fmtTime(b.created_at)}
                         </div>
                       </div>
-                    )
-                  })}
-                  {highestBidders.length > 1 && (
-                    <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
-                      最高出价共有 {highestBidders.length} 人相同（{detail?.highest_bid} 分）。
-                      按规则「出价金额相同时，以出价时间较早者得标」，
-                      由 <b>{tiedWinner?.name}</b>（{fmtTime(tiedWinner?.created_at)} 出价）获得。
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: 17, fontWeight: 700, color: '#C2410C' }}>
+                          {b.bid_points} 分
+                        </div>
+                        <span className={`badge ${isTieWinner ? 'badge-active' : 'badge-settled'}`} style={{ marginTop: 4 }}>
+                          {isTieWinner ? '🏆 得标' : '出价较晚'}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                </>
-              ) : (
-                <div style={{ color: '#6B7280' }}>无</div>
-              )}
-            </div>
+                  )
+                })}
+                <div style={{ marginTop: 8, padding: 10, background: '#FFF8E1', borderRadius: 8, fontSize: 13, color: '#A66300', lineHeight: 1.6 }}>
+                  最高出价共有 {highestBidders.length} 人相同（{detail?.highest_bid} 分）。
+                  按规则「出价金额相同时，以出价时间较早者得标」，
+                  由 <b>{tiedWinner?.name}</b>（{fmtTime(tiedWinner?.created_at)} 出价）获得。
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', marginTop: 14, textAlign: 'center' }}>
               <div style={{ flex: 1 }}>
