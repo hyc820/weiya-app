@@ -367,7 +367,7 @@ export default function Bid() {
                 </div>
               ) : (
                 <div style={{ color: '#6B7280', fontSize: 14 }}>
-                  {item.is_trial ? '试拍无人出价，冻结积分已退回' : '流标（无人出价）'}
+                  {item.is_trial ? '试拍已结束，冻结积分已退回' : '流标（无人出价）'}
                 </div>
               )}
               {item.is_trial && winner && (
