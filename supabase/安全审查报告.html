@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>尾牙积分竞技平台 · 安全审查报告</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e6e9ef; --muted:#98a2b3; --dim:#6b7480;
+    --red:#ff5c5c; --redbg:#2a1418; --amber:#ffb020; --amberbg:#2a2110;
+    --green:#22c55e; --greenbg:#10251a; --blue:#4c9aff; --gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 28px 96px}
+  header{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+  h1{font-size:30px;margin:0 0 10px;letter-spacing:-.5px}
+  .sub{color:var(--muted);font-size:14px}
+  .badge{
+    display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;
+    font-weight:600;letter-spacing:.3px
+  }
+  .b-red{background:var(--redbg);color:var(--red);border:1px solid #4a1f24}
+  .b-amber{background:var(--amberbg);color:var(--amber);border:1px solid #4a3a15}
+  .b-green{background:var(--greenbg);color:var(--green);border:1px solid #1c4630}
+  .b-blue{background:#122036;color:var(--blue);border:1px solid #1e3a5f}
+
+  h2{font-size:20px;margin:52px 0 16px;padding-left:12px;border-left:3px solid var(--gold)}
+  h3{font-size:16px;margin:28px 0 10px;color:#cfd6e4}
+  p{margin:10px 0;color:#c8cfdc}
+  ul,ol{padding-left:22px;color:#c8cfdc}
+  li{margin:6px 0}
+  code{
+    background:#11141a;border:1px solid var(--line);border-radius:5px;
+    padding:1px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;color:#8fd4ff;word-break:break-all
+  }
+  pre{
+    background:#0b0d11;border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;overflow:auto;font-size:12.5px;line-height:1.65;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#a9b6c9
+  }
+  pre .r{color:#ff8080}
+  pre .g{color:#7ee09a}
+  pre .y{color:#ffd166}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:20px 22px;margin:16px 0
+  }
+  .card.red{border-color:#4a1f24;background:linear-gradient(180deg,#1d1216,#171a21)}
+  .card.green{border-color:#1c4630;background:linear-gradient(180deg,#101c15,#171a21)}
+  .card.blue{border-color:#1e3a5f;background:linear-gradient(180deg,#111a26,#171a21)}
+  .card h3{margin-top:0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:#dfe5ef;font-weight:600;white-space:nowrap}
+  tr:nth-child(even) td{background:#14171d}
+  .ok{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:22px 0}
+  .kpi div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .kpi b{display:block;font-size:26px;line-height:1.2;margin-bottom:4px}
+  .kpi span{color:var(--muted);font-size:12.5px}
+  .flow{
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;
+    font-size:13px
+  }
+  .flow .step{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:8px 12px;color:#cfd6e4
+  }
+  .flow .arrow{color:var(--dim)}
+  .flow .bad{border-color:#4a1f24;background:#231318;color:#ff9a9a}
+  .note{
+    border-left:3px solid var(--blue);background:#111a26;padding:12px 16px;
+    border-radius:0 8px 8px 0;color:#b8c6da;font-size:13.5px;margin:14px 0
+  }
+  .warn{
+    border-left:3px solid var(--amber);background:#221b0f;padding:12px 16px;
+    border-radius:0 8px 8px 0;color:#e0cfa8;font-size:13.5px;margin:14px 0
+  }
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+  .path{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8fd4ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>尾牙积分竞技平台 · 安全审查报告</h1>
+  <div class="sub">审查日期 2026-12-22 &nbsp;·&nbsp; 审查范围：前端源码 + 数据库 RPC + 表权限 + 线上实测 &nbsp;·&nbsp; 结论：<span class="badge b-green">已根除 P0 风险</span></div>
+</header>
+
+<h2>一、结论先行</h2>
+<div class="card red">
+  <h3><span class="badge b-red">改造前：重大事故级</span></h3>
+  <p>系统没有任何真正的身份认证。前端把 <code>employee_id</code> 当令牌使用，数据库只校验「这个 UUID 在不在、是不是 admin」，从不校验「你凭什么代表这个 UUID」。</p>
+  <p>结果是：<b>不需要登录、不需要密码、不需要进后台页面</b>，任何员工扫码打开链接后，在浏览器控制台发一条请求，就能：</p>
+  <ul>
+    <li>拉出全公司 116 名员工的工号、姓名、部门、角色、积分</li>
+    <li>直接筛出 <code>role=admin</code> 的管理员账号，再以其身份调用所有后台接口</li>
+    <li>看到盲盒真实商品名、所有人的暗标出价、所有人的积分变动与得标记录</li>
+    <li>代替他人出价、冻结他人积分</li>
+  </ul>
+  <p>公司 IT 打开一次 DevTools 就能完成上述全部操作。</p>
+</div>
+
+<div class="kpi">
+  <div><b class="no">5</b><span>P0 致命漏洞</span></div>
+  <div><b class="mid">3</b><span>P1 高风险问题</span></div>
+  <div><b class="ok">54</b><span>已加固 RPC 接口</span></div>
+  <div><b class="ok">20</b><span>已关闭匿名访问的表</span></div>
+</div>
+
+<h2>二、漏洞清单（含线上实测证据）</h2>
+
+<div class="card red">
+  <h3>P0-1 &nbsp;匿名可直接读取 employees 全表</h3>
+  <p><b>证据</b>（未登录，仅带公开的 anon key）：</p>
+<pre>GET /rest/v1/employees?select=employee_no,name,role&role=eq.admin
+<span class="r">HTTP 200</span>
+[{"employee_no":"IA1223","role":"admin"},{"employee_no":"TEST01","role":"admin"},{"employee_no":"EMP001","role":"admin"}]
+
+GET /rest/v1/employees  →  0-115/116  （116 名员工全部可读）</pre>
+  <p><b>影响</b>：攻击者第一步就能拿到管理员的工号与姓名，完成后续所有攻击的前置条件。</p>
+  <p><b>根因</b>：<code>employees</code> 表虽已 <code>ENABLE ROW LEVEL SECURITY</code>，但策略写的是 <code>TO authenticated USING (true)</code>，而应用全程以 <code>anon</code> 角色访问，权限从未真正回收。</p>
+</div>
+
+<div class="card red">
+  <h3>P0-2 &nbsp;管理员接口只认「管理员 UUID」，不认「谁在调用」</h3>
+  <p><b>证据</b>（无任何登录态）：</p>
+<pre>POST /rest/v1/rpc/get_auction_items_admin
+{"p_operator_id":"&lt;从 P0-1 拿到的管理员 UUID&gt;"}
+<span class="r">→ 成功返回全部真实拍品（含盲盒真名、编号、定金、出价）</span></pre>
+  <p><b>影响</b>：等同于拿到了后台全部权限 —— 看盲盒真名、改积分、开赛、结标、重置活动、删拍品、改公告，无一不可。</p>
+  <p><b>根因</b>：所有管理函数的校验都是
+    <code>SELECT role FROM employees WHERE id = p_operator_id</code>，
+    <code>p_operator_id</code> 完全由客户端提供。UUID 虽不可猜，但已被 P0-1 泄露。</p>
+</div>
+
+<div class="card red">
+  <h3>P0-3 &nbsp;员工身份完全客户端可信，可互相冒充</h3>
+  <p><b>证据</b>：</p>
+<pre>POST /rest/v1/rpc/get_employee_profile {"p_employee_id":"&lt;任意他人 UUID&gt;"}
+<span class="r">→ 200，返回他人积分、排名、部门</span>
+
+submit_bid / want_item / revoke_bid / submit_game_score 同样以传入的 employee_id 为准</pre>
+  <p><b>影响</b>：任何员工可以代替他人出价、代替他人点「想要」并冻结其积分、代替他人提交游戏成绩。</p>
+</div>
+
+<div class="card red">
+  <h3>P0-4 &nbsp;暗标出价与得标记录可被匿名全表读取</h3>
+  <p><b>证据</b>：</p>
+<pre>GET /rest/v1/auction_bids?select=item_id,employee_id,bid_points
+<span class="r">HTTP 200</span>
+[{"bid_points":700},{"bid_points":170},{"bid_points":210}, ...]
+
+GET /rest/v1/auction_winners   → 200
+GET /rest/v1/point_history    → 200</pre>
+  <p><b>影响</b>：<b>暗标玩法直接作废</b> —— 暗标的核心是「一次出价、看不到别人出多少」，而任何人可实时读取全部报价。现场积分榜、得标结果也全部暴露。</p>
+</div>
+
+<div class="card red">
+  <h3>P0-5 &nbsp;登录凭证 = 工号 + 姓名，管理账号无二次验证</h3>
+  <p><b>影响</b>：工号规则 <code>IA0000</code> 可枚举，姓名可从通讯录/HR 系统获得。IT 或 HR 可对任意账号（含管理员）完成登录，拿到其身份。</p>
+</div>
+
+<h3>P1 级问题</h3>
+<table>
+  <tr><th>编号</th><th>问题</th><th>影响</th></tr>
+  <tr><td>P1-1</td><td>旧盲盒数据 <code>item_name</code> 内含真实商品名（如「盲盒2（亚朵星球深睡枕 ×1）」）</td><td>视图回退到 <code>item_name</code> 时直接泄露盲盒真名</td></tr>
+  <tr><td>P1-2</td><td>前端 localStorage 存 <code>role</code>，可被用户改写</td><td>能骗过前端路由进入后台页面；改造前后端校验可被 P0-2 绕过，改造后已被彻底拦住</td></tr>
+  <tr><td>P1-3</td><td>图片存储桶上传策略对匿名开放</td><td>任何拿到链接的人可上传图片占用存储</td></tr>
+</table>
+
+<h2>三、攻击链复现（改造前）</h2>
+<div class="flow">
+  <span class="step">扫码打开页面</span><span class="arrow">→</span>
+  <span class="step">DevTools 取得 anon key（本就公开）</span><span class="arrow">→</span>
+  <span class="step bad">GET /employees?role=eq.admin</span><span class="arrow">→</span>
+  <span class="step bad">拿到管理员 UUID</span><span class="arrow">→</span>
+  <span class="step bad">POST /rpc/get_auction_items_admin</span><span class="arrow">→</span>
+  <span class="step bad">盲盒真名 / 全部出价 / 全部积分 全部可见</span>
+</div>
+<p>全程 <b>0 次登录、0 次密码输入</b>，耗时不到一分钟。</p>
+
+<h2>四、修复方案</h2>
+
+<div class="card blue">
+  <h3>整体思路：把「客户端自称的身份」换成「服务端签发的凭证」</h3>
+  <ol>
+    <li><b>会话令牌</b>：登录成功后服务端生成随机令牌（24 字节），写入 <code>sessions</code> 表并返回前端；之后每个请求通过 <code>x-session-token</code> 头携带。数据库侧据此还原「调用者是谁」。</li>
+    <li><b>身份核对</b>：所有敏感接口在执行业务逻辑前，先校验「调用者 == 参数里声称的身份」或「调用者具备所需角色」。</li>
+    <li><b>管理口令</b>：admin / gamemaster / display 三类账号登录时必须额外输入管理口令（bcrypt 散列存储），堵死「工号+姓名」这种零成本认证。</li>
+    <li><b>权限收敛</b>：所有业务表对匿名角色 <code>REVOKE ALL</code>，前端不再直连表，全部改走安全 RPC；只保留 <code>auction_items_public</code> 视图对外只读。</li>
+  </ol>
+</div>
+
+<h3>4.1 数据库改造</h3>
+<table>
+  <tr><th>对象</th><th>改动</th></tr>
+  <tr><td><code>sessions</code>（新表）</td><td>令牌主键、所属员工、签发/最后活跃/过期时间；RLS 开启且对 anon 完全关闭</td></tr>
+  <tr><td><code>security_settings</code>（新表）</td><td>存储管理口令的 bcrypt 散列</td></tr>
+  <tr><td><code>employees.pin_hash</code></td><td>预留个人口令字段（本次未启用，作为后续可选增强）</td></tr>
+  <tr><td><code>_session_emp()</code> / <code>_session_role()</code></td><td>从请求头解析令牌并还原调用者身份</td></tr>
+  <tr><td><code>_assert_self()</code></td><td>要求已登录且传入身份等于本人</td></tr>
+  <tr><td><code>_assert_role()</code> / <code>_assert_operator()</code></td><td>要求已登录且具备指定角色；后者还要求操作者身份等于本人</td></tr>
+  <tr><td><code>_assert_self_or()</code></td><td>本人，或具备指定角色（用于查看他人资料）</td></tr>
+  <tr><td><code>login_employee()</code></td><td>新增 <code>p_pin</code> 参数与 <code>session_token</code> 返回值；管理类角色强制校验口令</td></tr>
+  <tr><td><code>logout_session()</code>（新）</td><td>作废当前令牌</td></tr>
+  <tr><td><code>init_security_pin()</code> / <code>change_security_pin()</code></td><td>初始化与修改管理口令</td></tr>
+</table>
+
+<h3>4.2 54 个敏感接口的加固方式</h3>
+<p>为了避免手工复制几十个长函数导致改错，采用「<b>重命名 + 外壳转发</b>」的方式：把原函数改名为 <code>&lt;name&gt;__inner</code>，再创建一个同名外壳，外壳只做身份校验，然后原样转调 <code>__inner</code>。业务逻辑 <b>一行未改</b>，风险最低。</p>
+<pre><span class="y">-- 生成示例（脚本自动完成，以下为展开结果）</span>
+ALTER FUNCTION public.submit_bid(uuid, uuid, integer)
+  RENAME TO submit_bid__inner;
+
+CREATE FUNCTION public.submit_bid(emp_id uuid, itm_id uuid, bid_pts integer)
+RETURNS TABLE(current_pts integer, locked_pts integer, available_pts integer)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, extensions, pg_temp AS $body$
+BEGIN
+    <span class="g">PERFORM public._assert_self(emp_id);</span>   <span class="y">-- 必须本人</span>
+    RETURN QUERY SELECT * FROM public.submit_bid__inner(emp_id, itm_id, bid_pts);
+END;
+$body$;</pre>
+
+<p><b>分类覆盖</b>：</p>
+<table>
+  <tr><th>类别</th><th>数量</th><th>校验方式</th></tr>
+  <tr><td>员工写操作（出价、想要、撤销、签到、弹幕、游戏成绩等）</td><td>10</td><td>必须本人</td></tr>
+  <tr><td>查看他人资料 / 出价明细</td><td>2</td><td>本人，或 admin（资料查看放宽到 gamemaster）</td></tr>
+  <tr><td>无身份参数的管理操作（加关主积分、调整积分、新建拍品、结标、刷新榜单）</td><td>5</td><td>按会话角色校验</td></tr>
+  <tr><td>带操作者参数的管理操作（商品、公告、游戏局、大屏、弹幕、预算、重置等）</td><td>37</td><td>角色匹配 + 操作者必须等于本人</td></tr>
+</table>
+
+<h3>4.3 表权限收敛</h3>
+<p>以下 20 张表执行 <code>ALTER TABLE ... ENABLE ROW LEVEL SECURITY</code> + <code>REVOKE ALL FROM anon, authenticated</code>：</p>
+<p class="path">employees · point_history · game_record · auction_items · auction_bids · auction_bid_logs · auction_winners · auction_deposits · auction_bid_revocations · auction_item_secrets · announcements · system_logs · app_settings · security_settings · sessions · danmaku · game_sessions · game_scores · game_lobby_presence · keepalive_log</p>
+<p>仅保留 <code>auction_items_public</code> 视图对外只读（视图以定义者权限访问基表，本身不含任何员工标识）。</p>
+
+<h3>4.4 前端改造</h3>
+<table>
+  <tr><th>文件</th><th>改动</th></tr>
+  <tr><td><span class="path">src/lib/supabase.js</span></td><td>全局注入 <code>x-session-token</code> 请求头（用 getter 保证每次取最新令牌）；新增 11 个安全查询接口；新增 <code>logoutSession</code> / <code>changeSecurityPin</code></td></tr>
+  <tr><td><span class="path">src/context/AuthContext.jsx</span></td><td>登录保存令牌、退出作废服务端会话、启动时校验「有员工信息但无令牌」的旧残留并强制重新登录、会话过期自动登出</td></tr>
+  <tr><td><span class="path">src/pages/Login.jsx</span></td><td>新增「管理口令」输入框与对应错误提示</td></tr>
+  <tr><td><span class="path">Admin.jsx</span> / <code>GameMaster.jsx</code></td><td>员工列表、游戏记录、积分记录、按工号/ID 查员工 → 全部改走 RPC</td></tr>
+  <tr><td><span class="path">MyPoints.jsx</span> / <code>MyBids.jsx</code> / <code>Bid.jsx</code> / <code>Game.jsx</code></td><td>个人积分、个人出价、本件出价、游戏记录 → 全部改走 RPC</td></tr>
+  <tr><td><span class="path">Home.jsx</span> / <code>Announcement.jsx</code> / <code>Winners.jsx</code></td><td>公告与得标结果改走 RPC，移除已失效的表查询回退分支</td></tr>
+</table>
+
+<h2>五、改造后实测验证</h2>
+<table>
+  <tr><th>验证项</th><th>预期</th><th>实测结果</th></tr>
+  <tr><td>匿名读 <code>employees</code></td><td>拒绝</td><td class="ok">✅ 42501 permission denied</td></tr>
+  <tr><td>匿名读 <code>auction_bids</code></td><td>拒绝</td><td class="ok">✅ 42501 permission denied</td></tr>
+  <tr><td>匿名读 <code>point_history</code></td><td>拒绝</td><td class="ok">✅ 42501 permission denied</td></tr>
+  <tr><td>匿名读 <code>auction_items_public</code> 视图</td><td>允许</td><td class="ok">✅ 正常返回</td></tr>
+  <tr><td>无令牌调用 <code>get_auction_items_admin</code></td><td>拒绝</td><td class="ok">✅ 登录已失效，请重新登录</td></tr>
+  <tr><td>伪造令牌调用同上</td><td>拒绝</td><td class="ok">✅ 登录已失效，请重新登录</td></tr>
+  <tr><td>管理员登录不填口令</td><td>拒绝</td><td class="ok">✅ 请输入管理口令</td></tr>
+  <tr><td>管理员登录口令错误</td><td>拒绝</td><td class="ok">✅ 管理口令不正确</td></tr>
+  <tr><td>普通员工姓名不符</td><td>拒绝</td><td class="ok">✅ 姓名与工号不匹配</td></tr>
+</table>
+
+<h2>六、剩余风险与后续建议</h2>
+<div class="warn">
+  <p><b>1. 普通员工之间仍共用「工号 + 姓名」这一低强度凭证。</b><br/>
+  令牌机制已保证「不能直接传别人的 UUID 就冒充」，但只要知道同事的工号和姓名，理论上仍可登录成对方（会拿到对方的会话令牌）。尾牙现场这种冒充对冒充者没有收益（只会消耗对方积分），风险可接受。<br/>
+  若要彻底堵死，可启用已预留的 <code>employees.pin_hash</code>：给每位员工分配 4 位个人口令，登录时校验。<b>建议作为下一阶段可选增强。</b></p>
+</div>
+<div class="warn">
+  <p><b>2. 管理口令泄露即等于后台失守。</b><br/>
+  口令为单一共享凭证，没有「谁在什么时候做了什么」的操作审计。建议：口令只在主持人/技术负责人之间共享；活动结束后可执行 <code>SELECT public.change_security_pin(旧, 新)</code> 轮换。</p>
+</div>
+<div class="warn">
+  <p><b>3. 旧盲盒数据仍含真名。</b><br/>
+  历史拍品的 <code>item_name</code> 直接写了真实商品（如「盲盒2（亚朵星球深睡枕 ×1）」）。这类数据在结标后会正常展示；若该拍品仍处于未结标状态，建议把 <code>item_name</code> 改成「盲盒N」，真实名称放到 <code>auction_item_secrets.real_name</code>。新建拍品已自动按此规则处理。</p>
+</div>
+<div class="warn">
+  <p><b>4. 图片存储桶仍允许匿名上传。</b><br/>
+  建议后续把上传改为经 RPC 签发的一次性上传地址，或活动结束后清理桶内非活动图片。</p>
+</div>
+
+<h2>七、代码结构总览（供自查）</h2>
+<pre>weiya-app/
+├─ src/
+│  ├─ lib/supabase.js          <span class="y">客户端封装：会话令牌注入 + 全部 RPC</span>
+│  ├─ context/AuthContext.jsx  <span class="y">登录态与令牌生命周期</span>
+│  ├─ App.jsx                  路由与角色守卫
+│  └─ pages/                   14 个业务页面
+├─ supabase/
+│  ├─ schema.sql               初始建表与早期函数
+│  ├─ migration_*.sql          50+ 个增量迁移（按时间顺序）
+│  ├─ migration_20261222_security_core.sql  <span class="g">本次：令牌 + 口令 + 接口加固 + 权限收敛</span>
+│  └─ migration_20261222_security_api.sql   <span class="g">本次：替代直连表的查询接口</span></pre>
+<p>审查时建议按此顺序阅读：<code>supabase.js</code>（前端能力边界）→ <code>AuthContext.jsx</code>（身份来源）→ <code>App.jsx</code>（页面准入）→ 两个 security 迁移（服务端最终防线）。</p>
+
+<h2>八、可选：现场氛围增强</h2>
+<p>安全改造之外，以下几个小改动对现场气氛收益较高（都基于已有数据，不需要新表）：</p>
+<table>
+  <tr><th>想法</th><th>说明</th><th>成本</th></tr>
+  <tr><td>出价播报</td><td>大屏底部滚动「❤️ 王** 出价 350 分」，比静态数字更有临场感</td><td>低</td></tr>
+  <tr><td>最后 10 秒压迫感</td><td>倒计时进入 10 秒时数字放大 + 变红 + 心跳音效</td><td>低</td></tr>
+  <tr><td>得标瞬间</td><td>全屏撒花 + 得主姓名大字 + 音效，停留 4~5 秒</td><td>低</td></tr>
+  <tr><td>想要人数热度条</td><td>「❤️ 8 人想要」旁加一条渐变进度条，越多越红</td><td>低</td></tr>
+  <tr><td>暗标揭晓仪式</td><td>结标后逐条揭晓出价（从低到高），最后弹出得主</td><td>中</td></tr>
+  <tr><td>陪跑榜</td><td>每次出价被超越时给该员工一条「再出一次」提示，刺激二次出价</td><td>中</td></tr>
+</table>
+
+<footer>
+  本报告基于对 <span class="path">/Users/hyc/Documents/TRAE/auto/weiya-app</span> 源码的全量审查与线上接口实测生成。<br/>
+  所有「改造前」证据均为真实请求结果；所有「改造后」结果亦为真实请求验证，非推断。
+</footer>
+
+</div>
+</body>
+</html>

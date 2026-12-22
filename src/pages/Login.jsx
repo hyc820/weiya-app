@@ -6,12 +6,13 @@ import { useBrand, brandText } from '../context/BrandContext'
 export default function Login() {
   const [employeeNo, setEmployeeNo] = useState('')
   const [name, setName] = useState('')
+  const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const { login, employee, logout } = useAuth()
   const { brand } = useBrand()
   const navigate = useNavigate()
 
-  const doLogin = async (empNo, empName) => {
+  const doLogin = async (empNo, empName, empPin) => {
     if (!empNo.trim()) {
       setError('请输入工号')
       return
@@ -21,7 +22,7 @@ export default function Login() {
       return
     }
     try {
-      const emp = await login(empNo, empName)
+      const emp = await login(empNo, empName, empPin)
       navigate(emp?.role === 'display' ? '/display' : '/')
     } catch (e) {
       setError(e.message || '登录失败')
@@ -30,7 +31,7 @@ export default function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault()
-    doLogin(employeeNo, name)
+    doLogin(employeeNo, name, pin)
   }
 
   return (
@@ -91,6 +92,20 @@ export default function Login() {
                 placeholder="例如：张三"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', marginBottom: 8, color: '#5A6069', fontSize: 14 }}>
+                管理口令<span style={{ color: '#9AA0A6', fontSize: 12 }}>（管理员 / 关主 / 大屏账号必填）</span>
+              </label>
+              <input
+                className="input"
+                type="password"
+                placeholder="普通员工无需填写"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                autoComplete="off"
               />
             </div>
 

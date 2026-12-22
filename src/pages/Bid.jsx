@@ -21,16 +21,39 @@ export default function Bid() {
   const [message, setMessage] = useState('')
   const [bidStep, setBidStep] = useState(0)
   const [bidState, setBidState] = useState({ bid_points: null, revoked_once: false, can_revoke: false })
+  const [deposited, setDeposited] = useState(false)
+  const [bidOpen, setBidOpen] = useState(true)
+  const [wanting, setWanting] = useState(false)
   // 用户正在改输入框时不覆盖，避免轮询把已输入的数字冲掉
   const bidDirtyRef = useRef(false)
 
   const isAdmin = employee?.role === 'admin'
   const available = (employee?.current_points || 0) - (employee?.locked_points || 0)
   const oldPoints = existingBid?.bid_points || 0
+  // 本件已冻结：已出价时为出价（含定金），未出价但已想要时为定金
+  const depositPaid = deposited ? (item?.deposit || 0) : 0
+  const frozenHere = oldPoints > 0 ? oldPoints : depositPaid
+  // 其它拍品的冻结积分（有则说明「本件最高可出」与「目前积分」之间的差额）
+  const otherFrozen = Math.max((employee?.locked_points || 0) - frozenHere, 0)
+  // 本件最高可出 = 可用积分 + 本件已冻结 = 目前积分 − 其它冻结
+  const maxBid = available + frozenHere
   // 台阶 > 0 时的最小可选值
   const nextMultiple = (v, step) => (step > 0 ? Math.ceil(v / step) * step : v)
-  const minFirstBid = item ? nextMultiple(item.base_points, bidStep) : 0
+  const minFirstBid = item ? nextMultiple(Math.max(item.base_points, item.deposit || 0), bidStep) : 0
   const minNextBid = bidStep > 0 ? nextMultiple(oldPoints + 1, bidStep) : oldPoints + 1
+  // 是否需先交定金才能出价（仅公开/盲盒竞拍且设定了定金）
+  const needDeposit = !item?.is_sealed && !item?.is_trial && (item?.deposit || 0) > 0
+  // 当前是否允许出价（下列任一条件不满足时，输入框与提交按钮都置灰）
+  const canBidNow = !!item && item.status === 'active' && bidOpen && (!needDeposit || deposited)
+  const blockedLabel = !item
+    ? ''
+    : item.status !== 'active'
+      ? '竞拍已结束'
+      : !bidOpen
+        ? '⏳ 尚未开放出价'
+        : (needDeposit && !deposited)
+          ? `先交定金 ${item.deposit} 分才能出价`
+          : ''
 
   useEffect(() => {
     if (!itemId) {
@@ -42,6 +65,8 @@ export default function Bid() {
     loadExistingBid()
     loadBidState()
     loadDetail()
+    loadDeposit()
+    loadBidOpenState()
     db.getAuctionRules()
       .then((r) => setBidStep(Number(r?.bid_step) || 0))
       .catch(() => setBidStep(0))
@@ -65,6 +90,7 @@ export default function Bid() {
       }
       // 员工看拍品状态、自己的出价与是否被撤销
       loadItem()
+      loadBidOpenState()
       loadBidState()
       loadExistingBid()
     }
@@ -87,17 +113,15 @@ export default function Bid() {
   }
 
   const loadExistingBid = async () => {
-    const { data } = await supabase
-      .from('auction_bids')
-      .select('*')
-      .eq('item_id', itemId)
-      .eq('employee_id', employee.id)
-      .eq('status', 'active')
-      .maybeSingle()
-    if (data) {
-      setExistingBid(data)
-      if (!bidDirtyRef.current) setBid(String(data.bid_points))
-    } else {
+    try {
+      const data = await db.getMyBidForItem(itemId)
+      if (data) {
+        setExistingBid(data)
+        if (!bidDirtyRef.current) setBid(String(data.bid_points))
+      } else {
+        setExistingBid(null)
+      }
+    } catch (e) {
       setExistingBid(null)
     }
   }
@@ -122,14 +146,52 @@ export default function Bid() {
     }
   }
 
+  const loadDeposit = async () => {
+    if (!employee?.id) return
+    try {
+      const list = await db.getMyDeposits(employee.id)
+      setDeposited(list.some((d) => d.item_id === itemId))
+    } catch {
+      setDeposited(false)
+    }
+  }
+
+  // 主持人是否已开放出价
+  const loadBidOpenState = async () => {
+    try {
+      const map = await db.getBidOpenMap()
+      setBidOpen(map[itemId] !== false)
+    } catch {
+      setBidOpen(true)
+    }
+  }
+
+  const handleWant = async () => {
+    setWanting(true)
+    try {
+      await db.wantItem(employee.id, itemId)
+      setDeposited(true)
+      setMessage(`✅ 已「想要」并交定金 ${item?.deposit || 0} 分，现在可以出价了`)
+      await refreshEmployee()
+    } catch (e) {
+      setMessage('❌ ' + e.message)
+    } finally {
+      setWanting(false)
+    }
+  }
+
   const handleSubmit = async () => {
+    if (!canBidNow) {
+      setMessage(blockedLabel || '当前不可出价')
+      return
+    }
     const pts = parseInt(bid, 10)
     if (!pts || pts <= 0) {
       setMessage('请输入有效出价')
       return
     }
-    if (pts < item.base_points) {
-      setMessage(`出价不可低于起标分 ${item.base_points}`)
+    if (pts < Math.max(item.base_points, item.deposit || 0)) {
+      setMessage(`出价不可低于 ${Math.max(item.base_points, item.deposit || 0)} 分`)
       return
     }
     if (bidStep > 0 && pts % bidStep !== 0) {
@@ -160,7 +222,7 @@ export default function Bid() {
   // 撤销出价：每件拍品仅一次（暗标不可撤销）
   const handleRevoke = async () => {
     if (!existingBid) return
-    if (!confirm(`确认撤销当前出价 ${existingBid.bid_points} 分？\n冻结积分会退回，但这件拍品不能再撤销第二次。`)) return
+    if (!confirm(`确认撤销当前出价 ${existingBid.bid_points} 分？\n${needDeposit ? `已交定金 ${item.deposit} 分会继续冻结（想要不可取消）；` : ''}出价部分积分退回，但这件拍品不能再撤销第二次。`)) return
     try {
       const msg = await db.revokeBid(employee.id, itemId)
       bidDirtyRef.current = false
@@ -237,8 +299,9 @@ export default function Bid() {
           {item.is_trial && (
             <div className="card" style={{ background: '#E8F5E9' }}>
               <div style={{ fontWeight: 700, color: '#0F7B5F', marginBottom: 4 }}>🧪 试拍商品</div>
-              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.6 }}>
-                本次出价只做演练，和正式拍卖一样会暂时冻结积分并公布得标者；截标后所有冻结积分原路退回，不实际扣分。
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.7 }}>
+                <div>本次出价只做演练，和正式拍卖一样会暂时冻结积分并公布得标者</div>
+                <div>截标后所有冻结积分原路退回，不实际扣分</div>
               </div>
             </div>
           )}
@@ -246,18 +309,66 @@ export default function Bid() {
           {item.is_sealed && (
             <div className="card" style={{ background: '#F3E8FF' }}>
               <div style={{ fontWeight: 700, color: '#7C3AED', marginBottom: 4 }}>🔒 暗标拍品</div>
-              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.6 }}>
-                暗标：每人只能出价一次，出价后不可修改、不可撤销；竞拍期间所有人（含大屏）都看不到最高价，结标后统一揭晓。
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.7 }}>
+                <div>暗标：每人只能出价一次，出价后不可修改、不可撤销</div>
+                <div>竞拍期间所有人（含大屏）都看不到最高价，结标后统一揭晓</div>
               </div>
             </div>
           )}
 
-          <div className="card" style={{ background: '#E8F5E9' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ color: '#6B7280', fontSize: 13 }}>您的可用积分</div>
-              <div style={{ fontSize: 36, fontWeight: 700, color: '#0F7B5F' }}>{available}</div>
+          <div className="card" style={{ padding: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, textAlign: 'center' }}>
+              <div style={{ padding: '8px 4px' }}>
+                <div style={{ color: '#6B7280', fontSize: 12, lineHeight: 1, marginBottom: 6 }}>目前积分</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#111827', lineHeight: 1 }}>{employee?.current_points || 0}</div>
+              </div>
+              <div style={{ padding: '8px 4px' }}>
+                <div style={{ color: '#6B7280', fontSize: 12, lineHeight: 1, marginBottom: 6 }}>当前出价</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#C2410C', lineHeight: 1 }}>{oldPoints}</div>
+              </div>
+              <div style={{ background: '#E8F5E9', borderRadius: 10, padding: '8px 4px' }}>
+                <div style={{ color: '#0F7B5F', fontSize: 12, lineHeight: 1, marginBottom: 6, fontWeight: 600 }}>本件最高可出</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: '#0F7B5F', lineHeight: 1 }}>{maxBid}</div>
+              </div>
             </div>
+            {otherFrozen > 0 && (
+              <div style={{ marginTop: 8, padding: '8px 10px', background: '#FFF8E1', borderRadius: 8, fontSize: 12, color: '#A66300', lineHeight: 1.7 }}>
+                <div>另有 <b>{otherFrozen}</b> 分冻结在其他拍品</div>
+                <div>本件最高可出 = 目前积分 {employee?.current_points || 0} − 其他 {otherFrozen} = <b>{maxBid}</b></div>
+              </div>
+            )}
           </div>
+
+          {needDeposit && (
+            <div className="card" style={{ background: deposited ? '#FDF2F8' : '#FFF5F5' }}>
+              <div style={{ fontWeight: 700, color: '#E11D48', marginBottom: 6 }}>
+                {deposited ? '❤️ 已想要' : '❤️ 想要这件拍品'}
+              </div>
+              <div style={{ fontSize: 13, color: '#5A6069', lineHeight: 1.7, marginBottom: 12 }}>
+                {deposited ? (
+                  <>
+                    <div>已交定金 <b style={{ color: '#E11D48' }}>{item.deposit}</b> 分（已冻结）</div>
+                    <div>定金算入出价，未中标退回</div>
+                  </>
+                ) : (
+                  <>
+                    <div>交定金 <b style={{ color: '#E11D48' }}>{item.deposit}</b> 分后才能出价</div>
+                    <div>定金算入出价，未中标退回，交后不可取消</div>
+                  </>
+                )}
+              </div>
+              {!deposited && (
+                <button
+                  className="btn"
+                  style={{ background: '#E11D48', color: '#fff', border: 'none', width: '100%' }}
+                  onClick={handleWant}
+                  disabled={wanting}
+                >
+                  {wanting ? '交定金中…' : '❤️ 想要'}
+                </button>
+              )}
+            </div>
+          )}
 
           {item.is_sealed && existingBid ? (
             <div className="card" style={{ textAlign: 'center' }}>
@@ -272,12 +383,16 @@ export default function Bid() {
               <h3 style={{ marginBottom: 4 }}>
                 {existingBid ? '修改您的出价' : item.is_sealed ? '输入暗标出价' : '输入您的出价'}
               </h3>
-              <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
-                {item.is_sealed
-                  ? '暗标只能出价一次，提交后不可修改、不可撤销'
-                  : '出价可以修改，但只能往上加，不能下调'}
-                {bidStep > 0 ? `；每次出价须为 ${bidStep} 分的整数倍` : '；可按 1 分递增'}
-              </p>
+              <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 12, lineHeight: 1.7 }}>
+                <div>
+                  {item.is_sealed
+                    ? '暗标只能出价一次，提交后不可修改、不可撤销'
+                    : '出价可以修改，但只能往上加，不能往下减'}
+                </div>
+                <div>
+                  {bidStep > 0 ? <>每次出价须为 <b>{bidStep}</b> 分的整数倍</> : '每次可按 1 分往上加'}
+                </div>
+              </div>
               <input
                 className="input"
                 type="number"
@@ -286,6 +401,7 @@ export default function Bid() {
                 step={bidStep > 0 ? bidStep : 1}
                 placeholder={`起标 ${item.base_points} 分${bidStep > 0 ? `（${bidStep} 分台阶）` : ''}`}
                 value={bid}
+                disabled={!canBidNow}
                 onChange={(e) => {
                   bidDirtyRef.current = true
                   setBid(e.target.value)
@@ -297,17 +413,29 @@ export default function Bid() {
                   （新出价必须高于此金额）
                 </p>
               )}
+              {needDeposit && !deposited && (
+                <p style={{ marginTop: 10, fontSize: 13, color: '#E11D48', textAlign: 'center' }}>
+                  请先点上方「❤️ 想要」交定金 {item.deposit} 分，才能出价
+                </p>
+              )}
+              {!bidOpen && (
+                <p style={{ marginTop: 10, fontSize: 13, color: '#B45309', textAlign: 'center', background: '#FFFBEB', borderRadius: 8, padding: '8px 10px' }}>
+                  ⏳ 主持人尚未开放出价，可以先点「想要」占位，开放后即可出价
+                </p>
+              )}
               <button
                 className="btn btn-primary"
                 style={{ marginTop: 16 }}
                 onClick={handleSubmit}
-                disabled={item.status !== 'active'}
+                disabled={!canBidNow}
               >
-                {item.is_sealed
-                  ? '提交暗标出价'
-                  : existingBid
-                    ? (item.is_trial ? '提交试拍上调价' : '提交上调出价')
-                    : (item.is_trial ? '提交试拍' : '提交竞标')}
+                {!canBidNow
+                  ? (blockedLabel || '暂不可出价')
+                  : item.is_sealed
+                    ? '提交暗标出价'
+                    : existingBid
+                      ? (item.is_trial ? '提交试拍上调价' : '提交上调出价')
+                      : (item.is_trial ? '提交试拍' : '提交竞标')}
               </button>
               {!item.is_sealed && existingBid && (
                 bidState.can_revoke ? (

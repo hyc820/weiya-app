@@ -112,6 +112,10 @@ export default function Stage() {
 
   const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env.BASE_URL}` : ''
   const maxScore = Math.max(1, top[0]?.score || 0)
+  const nTop = top.length || 1
+  const rankScale = nTop <= 3 ? 1.4 : nTop <= 5 ? 1.25 : nTop <= 8 ? 1.1 : 1
+  const rankF = (min, pref, max) =>
+    `clamp(${Math.round(min * rankScale)}px, ${(pref * rankScale).toFixed(2)}vw, ${Math.round(max * rankScale)}px)`
 
   return (
     <div className="st-root">
@@ -272,7 +276,7 @@ export default function Stage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55vh' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: `${0.55 * rankScale}vh` }}>
             {top.map((p, i) => (
               <div
                 key={p.employee_id}
@@ -280,7 +284,7 @@ export default function Stage() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '1.2vw',
-                  padding: '0.6vh 1.2vw',
+                  padding: `${0.6 * rankScale}vh 1.2vw`,
                   borderRadius: 12,
                   background:
                     i === 0
@@ -293,7 +297,7 @@ export default function Stage() {
                   style={{
                     width: 'clamp(28px,2.6vw,44px)',
                     textAlign: 'center',
-                    fontSize: 'clamp(16px,1.5vw,26px)',
+                    fontSize: rankF(16, 1.5, 26),
                     fontWeight: 900,
                     color: i < 3 ? '#FFD166' : 'rgba(255,255,255,.55)'
                   }}
@@ -301,8 +305,8 @@ export default function Stage() {
                   {p.rank_no}
                 </div>
                 <div style={{ width: 'clamp(110px,12vw,200px)' }}>
-                  <div style={{ fontSize: 'clamp(16px,1.5vw,26px)', fontWeight: 700 }}>{p.name}</div>
-                  <div style={{ fontSize: 'clamp(10px,.85vw,14px)', opacity: 0.5 }}>
+                  <div style={{ fontSize: rankF(16, 1.5, 26), fontWeight: 700 }}>{p.name}</div>
+                  <div style={{ fontSize: rankF(10, 0.85, 14), opacity: 0.5 }}>
                     {p.department || '—'}
                     {p.max_combo >= 5 && (
                       <span style={{ marginLeft: 8, color: '#FF8FA3', fontWeight: 700 }}>
@@ -318,7 +322,7 @@ export default function Stage() {
                   style={{
                     width: 'clamp(100px,10vw,170px)',
                     textAlign: 'right',
-                    fontSize: 'clamp(16px,1.6vw,28px)',
+                    fontSize: rankF(16, 1.6, 28),
                     fontWeight: 900,
                     color: '#FFD166',
                     fontVariantNumeric: 'tabular-nums'
@@ -330,7 +334,7 @@ export default function Stage() {
                   style={{
                     width: 'clamp(64px,6vw,100px)',
                     textAlign: 'right',
-                    fontSize: 'clamp(13px,1.1vw,20px)',
+                    fontSize: rankF(13, 1.1, 20),
                     fontWeight: 700,
                     color: p.reward_points > 0 ? '#7ED957' : 'rgba(255,255,255,.25)'
                   }}

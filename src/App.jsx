@@ -1,25 +1,23 @@
-import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Home from './pages/Home'
-
-// 首屏只加载登录页与首页，其余页面按路由分包
-const MyPoints = lazy(() => import('./pages/MyPoints'))
-const MyQR = lazy(() => import('./pages/MyQR'))
-const Danmaku = lazy(() => import('./pages/Danmaku'))
-const Game = lazy(() => import('./pages/Game'))
-const GameMaster = lazy(() => import('./pages/GameMaster'))
-const Auction = lazy(() => import('./pages/Auction'))
-const Bid = lazy(() => import('./pages/Bid'))
-const MyBids = lazy(() => import('./pages/MyBids'))
-const Winners = lazy(() => import('./pages/Winners'))
-const Announcement = lazy(() => import('./pages/Announcement'))
-const Admin = lazy(() => import('./pages/Admin'))
-const MoneyGame = lazy(() => import('./pages/MoneyGame'))
-const StageDemo = lazy(() => import('./pages/StageDemo'))
-const Stage = lazy(() => import('./pages/Stage'))
-const Display = lazy(() => import('./pages/Display'))
+import MyPoints from './pages/MyPoints'
+import MyQR from './pages/MyQR'
+import Danmaku from './pages/Danmaku'
+import Game from './pages/Game'
+import GameMaster from './pages/GameMaster'
+import Auction from './pages/Auction'
+import Bid from './pages/Bid'
+import MyBids from './pages/MyBids'
+import Winners from './pages/Winners'
+import Announcement from './pages/Announcement'
+import Admin from './pages/Admin'
+import MoneyGame from './pages/MoneyGame'
+import StageDemo from './pages/StageDemo'
+import Stage from './pages/Stage'
+import Display from './pages/Display'
+import Speed from './pages/Speed'
 
 // 路由守卫：未登录跳转到登录页
 function ProtectedRoute({ children }) {
@@ -58,8 +56,7 @@ function DisplayRoute({ children }) {
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="loading">加载中...</div>}>
-      <Routes>
+    <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/points" element={<ProtectedRoute><MyPoints /></ProtectedRoute>} />
@@ -72,6 +69,7 @@ export default function App() {
         <Route path="/bid" element={<ProtectedRoute><Bid /></ProtectedRoute>} />
         <Route path="/my-bids" element={<ProtectedRoute><MyBids /></ProtectedRoute>} />
         <Route path="/winners" element={<ProtectedRoute><Winners /></ProtectedRoute>} />
+        <Route path="/speed" element={<ProtectedRoute><Speed /></ProtectedRoute>} />
         <Route path="/announcement" element={<ProtectedRoute><Announcement /></ProtectedRoute>} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="/money-game" element={<ProtectedRoute><MoneyGame live /></ProtectedRoute>} />
@@ -80,7 +78,6 @@ export default function App() {
         <Route path="/money-demo" element={<MoneyGame />} />
         <Route path="/stage-demo" element={<StageDemo />} />
         <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
-    </Suspense>
+    </Routes>
   )
 }

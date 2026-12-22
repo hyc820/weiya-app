@@ -345,6 +345,7 @@ export default function MoneyGame({ live = false }) {
         }
         sessionRef.current = s
         setSession(s)
+        if (s.lobby_count != null) setLobbyCount(s.lobby_count)
 
         if (s.status === 'waiting') {
           setPhase('waiting')

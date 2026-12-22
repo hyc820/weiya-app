@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/supabase'
 
 export default function Announcement() {
   const navigate = useNavigate()
   const [list, setList] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     loadList()
   }, [])
 
   const loadList = async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-    setList(data || [])
+    try {
+      const data = await db.getAnnouncements()
+      setList(data || [])
+    } catch (e) {
+      setList([])
+    }
+    setLoading(false)
   }
 
   return (
@@ -27,7 +29,9 @@ export default function Announcement() {
         <span></span>
       </div>
 
-      {list.length === 0 ? (
+      {loading ? (
+        <div className="empty">加载中...</div>
+      ) : list.length === 0 ? (
         <div className="empty">暂无公告</div>
       ) : (
         list.map((a) => (

@@ -67,6 +67,9 @@ export default function Admin() {
   const location = useLocation()
   const [tab, setTab] = useState(null)
   const [employees, setEmployees] = useState([])
+  const [empKeyword, setEmpKeyword] = useState('')
+  const [bidOpenMap, setBidOpenMap] = useState({})
+  const [bidGlobalOpen, setBidGlobalOpen] = useState(true)
   const [items, setItems] = useState([])
   const [records, setRecords] = useState([])
   const [gameRecords, setGameRecords] = useState([])
@@ -84,7 +87,8 @@ export default function Admin() {
   const [importPreview, setImportPreview] = useState({ rows: [], errors: [] })
   const [importing, setImporting] = useState(false)
   const [showItemForm, setShowItemForm] = useState(false)
-  const [form, setForm] = useState({ name: '', base: '100', start: '', end: '', isBlind: false, isTrial: false, isSealed: false, imageUrl: '' })
+  const [showSettledItems, setShowSettledItems] = useState(false)
+  const [form, setForm] = useState({ name: '', base: '100', start: '', isBlind: false, isTrial: false, isSealed: false, imageUrl: '', seq: '', deposit: '' })
   const [imageUploading, setImageUploading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -208,7 +212,7 @@ export default function Admin() {
     if (key === 'announcements') loadAnnouncements()
     if (key === 'danmaku') loadDanmakuAdmin(true)
     if (key === 'money') loadGameAdmin()
-    if (key === 'tools') loadResetPreview()
+    if (key === 'tools') { loadResetPreview(); loadBidStep() }
   }
 
   // 从商品详情返回时，按 URL 参数恢复到对应页签
@@ -422,11 +426,12 @@ export default function Admin() {
 
   // ===== 员工管理 =====
   const loadEmployees = async () => {
-    const { data } = await supabase
-      .from('employees')
-      .select('*')
-      .order('current_points', { ascending: false })
-    setEmployees(data || [])
+    try {
+      const list = await db.getEmployeesList(employee.id)
+      setEmployees(list)
+    } catch (e) {
+      // 轮询失败（如会话过期）不打断页面
+    }
   }
 
   // 员工管理页即实时积分排名：每 5 秒自动刷新
@@ -441,8 +446,31 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
 
-  const handleAdjustPoint = async (empId, name) => {
-    const pts = prompt(`请输入要调整的积分（正数=加分，负数=扣分）\n员工：${name}`)
+  // 强制某位员工退出登录（清空其会话，用于缓存卡死或账号被误登）
+  const handleKick = async (emp) => {
+    if (!confirm(`确认强制「${emp.name}」退出登录？\n对方需要重新输入工号和姓名才能继续使用。`)) return
+    try {
+      const msg = await db.kickEmployeeSessions(employee.id, emp.id)
+      showMsg('✅ ' + msg)
+      loadEmployees()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  // 清空除管理员本人外的全部登录态
+  const handleKickAll = async () => {
+    if (!confirm('确认清空除你之外所有员工的登录状态？\n所有人需要重新登录才能继续操作。')) return
+    try {
+      const msg = await db.kickAllSessions(employee.id)
+      showMsg('✅ ' + msg)
+      loadEmployees()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  const handleAdjustPoint = async (empId, name) => {    const pts = prompt(`请输入要调整的积分（正数=加分，负数=扣分）\n员工：${name}`)
     if (pts === null) return
     const num = parseInt(pts)
     if (isNaN(num)) {
@@ -461,15 +489,17 @@ export default function Admin() {
 
   // ===== 游戏记录 =====
   const loadGameRecords = async () => {
-    const { data } = await supabase
-      .from('game_record')
-      .select(`
-        *,
-        employees (name, employee_no, department)
-      `)
-      .order('created_at', { ascending: false })
-      .limit(500)
-    setGameRecords(data || [])
+    try {
+      const list = await db.getGameRecordList(employee.id, 500)
+      setGameRecords(
+        list.map((r) => ({
+          ...r,
+          employees: { name: r.emp_name, employee_no: r.emp_no, department: r.emp_dept }
+        }))
+      )
+    } catch (e) {
+      // 忽略
+    }
   }
 
   const handleRevokeGame = async (rec) => {
@@ -487,12 +517,12 @@ export default function Admin() {
 
   // ===== 活动公告 =====
   const loadAnnouncements = async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true })
-    setAnnouncements(data || [])
+    try {
+      const list = await db.getAnnouncementsAdmin(employee.id)
+      setAnnouncements(list)
+    } catch (e) {
+      // 忽略
+    }
   }
 
   const openAnnouncementForm = (a = null) => {
@@ -751,6 +781,48 @@ export default function Admin() {
       setItems([])
       showMsg('❌ ' + e.message)
     }
+    try {
+      setBidOpenMap(await db.getBidOpenMap())
+    } catch {
+      setBidOpenMap({})
+    }
+    try {
+      setBidGlobalOpen(await db.getBidGlobalOpen())
+    } catch {
+      setBidGlobalOpen(true)
+    }
+  }
+
+  // 全场出价总开关：一次暂停 / 恢复全部拍品
+  const handleToggleBidGlobal = async () => {
+    const next = !bidGlobalOpen
+    const tip = next
+      ? '确认开启全场出价？\n开启后所有「进行中」拍品都会复位为允许出价（之前单独暂停的也会一并放开）。'
+      : '确认暂停全场出价？\n暂停后员工无法对任何拍品出价，单件「开放出价」按钮同时失效。'
+    if (!confirm(tip)) return
+    try {
+      const msg = await db.setBidGlobalOpen(next)
+      showMsg('✅ ' + msg)
+      await loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
+  }
+
+  // 开放 / 暂停某件拍品的出价
+  const handleToggleBidOpen = async (item) => {
+    if (!bidGlobalOpen) {
+      showMsg('全场出价总开关已关闭，请先开启总开关')
+      return
+    }
+    const open = !bidOpenMap[item.id]
+    try {
+      const msg = await db.setBidOpen(item.id, open)
+      showMsg('✅ ' + msg)
+      await loadItems()
+    } catch (e) {
+      showMsg('❌ ' + e.message)
+    }
   }
 
   // ===== 拍卖出价台阶 =====
@@ -912,11 +984,12 @@ export default function Admin() {
       name: '',
       base: '100',
       start: toLocalInput(new Date()),
-      end: toLocalInput(new Date(Date.now() + 2 * 3600000)),
       isBlind: false,
       isTrial: false,
       isSealed: false,
-      imageUrl: ''
+      imageUrl: '',
+      seq: '',
+      deposit: ''
     })
     setShowItemForm(true)
   }
@@ -967,15 +1040,13 @@ export default function Admin() {
 
     if (!name) return showMsg('请输入商品名称')
     if (isNaN(base) || base < 0) return showMsg('请输入有效的起标积分')
-    if (!form.start || !form.end) return showMsg('请选择开始和结束时间')
+    if (!form.start) return showMsg('请选择开始时间')
 
     const start = new Date(form.start)
-    const end = new Date(form.end)
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return showMsg('时间格式无效')
-    if (end <= start) return showMsg('结束时间必须晚于开始时间')
+    if (isNaN(start.getTime())) return showMsg('时间格式无效')
 
     try {
-      await db.createAuctionItem(name, base, start.toISOString(), end.toISOString(), form.isBlind, form.isTrial, form.imageUrl || null, form.isSealed)
+      await db.createAuctionItem(name, base, start.toISOString(), form.isBlind, form.isTrial, form.imageUrl || null, form.isSealed, form.seq === '' ? null : parseInt(form.seq), form.deposit === '' ? 0 : parseInt(form.deposit))
       showMsg('✅ 商品已创建')
       setShowItemForm(false)
       loadItems()
@@ -1078,15 +1149,17 @@ export default function Admin() {
 
   // ===== 积分记录 =====
   const loadRecords = async () => {
-    const { data } = await supabase
-      .from('point_history')
-      .select(`
-        *,
-        employees (name, employee_no, department)
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000)
-    setRecords(data || [])
+    try {
+      const list = await db.getPointHistoryList(employee.id, 1000)
+      setRecords(
+        list.map((r) => ({
+          ...r,
+          employees: { name: r.emp_name, employee_no: r.emp_no, department: r.emp_dept }
+        }))
+      )
+    } catch (e) {
+      // 忽略
+    }
   }
 
   const exportCSV = () => {
@@ -1123,6 +1196,131 @@ export default function Admin() {
         (r.employees?.employee_no || '').toLowerCase().includes(kw)
       )
     : records
+
+  const bySeq = (a, b) => (a.seq ?? Number.MAX_SAFE_INTEGER) - (b.seq ?? Number.MAX_SAFE_INTEGER)
+  const openItems = items.filter((it) => it.status !== 'settled').sort(bySeq)
+  const settledItems = items.filter((it) => it.status === 'settled').sort(bySeq)
+  const currentItem = items.find((it) => it.is_current) || null
+
+  const renderItemCard = (item) => (
+    <div className="card" key={item.id} style={{ margin: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {item.seq != null && (
+              <span className="badge" style={{ background: '#111827', color: '#fff', fontWeight: 700 }}>#{item.seq}</span>
+            )}
+            {adminItemLabel(item)}
+            {item.is_trial && (
+              <span className="badge" style={{ background: '#E8F5E9', color: '#0F7B5F' }}>🧪 试拍</span>
+            )}
+            {item.is_sealed && (
+              <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
+            )}
+            {item.is_current && (
+              <span className="badge" style={{ background: '#FFF3E0', color: '#B45309' }}>🖥️ 大屏当前</span>
+            )}
+            {item.auto_settle && (
+              <span className="badge" style={{ background: '#FEE2E2', color: '#B91C1C' }}>⏱ 自动截标中</span>
+            )}
+            {item.status === 'active' && (
+              <span className="badge" style={!bidGlobalOpen
+                ? { background: '#FEE2E2', color: '#B91C1C' }
+                : bidOpenMap[item.id]
+                  ? { background: '#DCFCE7', color: '#15803D' }
+                  : { background: '#FEF3C7', color: '#B45309' }}>
+                {!bidGlobalOpen ? '⛔ 全场暂停' : bidOpenMap[item.id] ? '🔓 已开放出价' : '⏳ 待开放出价'}
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: 13, color: '#6B7280' }}>
+            起标 {item.base_points} 分{item.deposit > 0 ? ` · 定金 ${item.deposit} 分` : ''}{item.end_time ? ` · ${new Date(item.end_time).toLocaleString('zh-CN')} 截标` : ''}
+          </div>
+        </div>
+        <span
+          className={`badge ${item.status === 'active' ? 'badge-active' : item.status === 'settled' ? 'badge-settled' : 'badge-pending'}`}
+          style={{ flexShrink: 0, alignSelf: 'flex-start', whiteSpace: 'nowrap' }}
+        >
+          {item.status === 'active' ? '进行中' : item.status === 'settled' ? '已结标' : '未开始'}
+        </span>
+      </div>
+      {item.status === 'active' && !item.is_current && (
+        <button
+          className="btn btn-outline"
+          style={{ marginTop: 12 }}
+          onClick={() => handleSetDisplayItem(item)}
+        >🖥️ 设为大屏当前</button>
+      )}
+      {item.status === 'active' && (
+        <button
+          className="btn"
+          disabled={!bidGlobalOpen}
+          style={{
+            marginTop: 12,
+            opacity: bidGlobalOpen ? 1 : 0.5,
+            background: bidOpenMap[item.id] ? '#F3F4F6' : '#16A34A',
+            color: bidOpenMap[item.id] ? '#374151' : '#fff',
+            border: bidOpenMap[item.id] ? '1px solid #D1D5DB' : 'none',
+          }}
+          onClick={() => handleToggleBidOpen(item)}
+        >{!bidGlobalOpen ? '⛔ 全场暂停中' : bidOpenMap[item.id] ? '⏸ 暂停出价' : '✅ 开放出价'}</button>
+      )}
+      {item.status === 'active' && (
+        <CountdownControls
+          item={item}
+          onStart={(seconds) => handleCountdown(item, seconds)}
+          onCancel={() => handleCancelCountdown(item)}
+        />
+      )}
+      {item.status === 'active' && (
+        <button
+          className="btn btn-danger"
+          style={{ marginTop: 12 }}
+          onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
+        >立即结标</button>
+      )}
+      {item.is_blind && !item.is_sealed && (
+        <button
+          className="btn btn-outline"
+          style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
+          onClick={() => handleRevealItem(item)}
+        >🔓 改为公开拍品</button>
+      )}
+      {item.is_sealed && item.status !== 'settled' && (
+        <button
+          className="btn btn-outline"
+          style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
+          onClick={() => handleToggleNameVisibility(item)}
+        >{item.is_blind ? '🔓 公开名称' : '🎁 不公开名称（变盲盒）'}</button>
+      )}
+      <button
+        className="btn btn-outline"
+        style={{ marginTop: 8 }}
+        onClick={() => handleReplaceImage(item)}
+      >🖼️ {item.image_url ? '更换图片' : '上传图片'}</button>
+      <button
+        className="btn btn-outline"
+        style={{ marginTop: 8 }}
+        onClick={() => navigate(`/bid/${item.id}`, { state: { from: '/admin?tab=items' } })}
+      >查看出价详情</button>
+      <button
+        className="btn btn-outline"
+        style={{ marginTop: 8, color: '#E63946', borderColor: '#E63946' }}
+        onClick={() => handleDeleteItem(item)}
+      >删除商品</button>
+    </div>
+  )
+
+  // 员工搜索：按姓名 / 工号 / 部门过滤（名次仍显示原始排名）
+  const empKeywordLower = empKeyword.trim().toLowerCase()
+  const filteredEmployees = empKeywordLower
+    ? employees.filter((e) =>
+        [e.name, e.employee_no, e.department].some((v) =>
+          String(v || '').toLowerCase().includes(empKeywordLower)
+        )
+      )
+    : employees
+  const empRank = (id) => employees.findIndex((e) => e.id === id) + 1
 
   return (
     <div className="app-container admin-container">
@@ -1205,7 +1403,7 @@ export default function Admin() {
               borderTop: '1px solid #f2eadf',
               borderBottom: '1px solid #f2eadf',
               flexWrap: 'wrap',
-              position: 'sticky',
+              position: tab === 'items' ? 'static' : 'sticky',
               top: 0,
               zIndex: 10
             }}
@@ -1229,21 +1427,52 @@ export default function Admin() {
         <>
           <div style={{ padding: '12px 12px 0' }}>
             <div style={{ fontWeight: 700, fontSize: 16 }}>🏆 实时积分排名</div>
-            <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
-              按当前积分从高到低排列，每 5 秒自动刷新；名次变化会直接反映在这里。
+            <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2, lineHeight: 1.7 }}>
+              <div>按当前积分从高到低排列，每 <b>5 秒</b>自动刷新</div>
+              <div>名次变化会直接反映在这里</div>
             </div>
+            <button
+              className="btn btn-outline"
+              style={{ width: 'auto', padding: '6px 12px', fontSize: 13, marginTop: 8 }}
+              onClick={handleKickAll}
+            >
+              清空全员登录态
+            </button>
+            <input
+              type="text"
+              value={empKeyword}
+              onChange={(e) => setEmpKeyword(e.target.value)}
+              placeholder="🔍 搜索姓名 / 工号 / 部门"
+              style={{
+                width: '100%',
+                marginTop: 10,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid #D1D5DB',
+                fontSize: 14,
+              }}
+            />
+            {empKeywordLower && (
+              <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>
+                找到 {filteredEmployees.length} 人
+                {filteredEmployees.length === 0 && '（试试只输入姓或部门关键字）'}
+              </div>
+            )}
           </div>
           <div className="card">
-            {employees.map((emp, idx) => (
+            {filteredEmployees.map((emp) => (
             <div className="list-item" key={emp.id} style={{ alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-start' }}>
-                <span style={{ width: 24, flexShrink: 0, fontWeight: 700, color: '#6B7280', lineHeight: '24px' }}>{idx + 1}.</span>
+                <span style={{ minWidth: 30, marginRight: 8, flexShrink: 0, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: '#6B7280', lineHeight: '24px' }}>{empRank(emp.id)}.</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 500, lineHeight: '24px' }}>
                     {emp.name}
                     <span style={{ fontSize: 11, marginLeft: 6, color: '#6B7280' }}>{emp.employee_no}</span>
                     {emp.role === 'gamemaster' && (
                       <span className="badge badge-pending" style={{ marginLeft: 6 }}>关主</span>
+                    )}
+                    {emp.is_online && (
+                      <span style={{ fontSize: 11, marginLeft: 6, color: '#16A34A', fontWeight: 600 }}>● 在线</span>
                     )}
                   </div>
                   <div style={{ fontSize: 13, color: '#6B7280' }}>
@@ -1266,11 +1495,18 @@ export default function Admin() {
                   )}
                 </div>
               </div>
-              <button
-                className="btn btn-outline"
-                style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
-                onClick={() => handleAdjustPoint(emp.id, emp.name)}
-              >调整积分</button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
+                <button
+                  className="btn btn-outline"
+                  style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
+                  onClick={() => handleAdjustPoint(emp.id, emp.name)}
+                >调整积分</button>
+                <button
+                  className="btn btn-outline"
+                  style={{ width: 'auto', padding: '6px 12px', fontSize: 13, color: '#DC2626', borderColor: '#FCA5A5' }}
+                  onClick={() => handleKick(emp)}
+                >踢出登录</button>
+              </div>
             </div>
           ))}
           </div>
@@ -1280,53 +1516,41 @@ export default function Admin() {
       {/* 商品管理 */}
       {tab === 'items' && (
         <>
-          <div style={{ margin: 12 }}>
-            {!showItemForm && (
-              <button className="btn btn-success" onClick={openItemForm}>+ 新增商品</button>
-            )}
-
-            <div className="card" style={{ marginTop: 12 }}>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>出价台阶</div>
-              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 14px', lineHeight: 1.6 }}>
-                设置后每次出价必须是该数字的整数倍（如 10 → 50、60、70）；填 0 表示自由加价。
-              </p>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto', border: '1px solid #E5E7EB', borderRadius: 10, padding: '0 12px', background: '#fff' }}>
-                  <input
-                    type="number"
-                    min={0}
-                    max={500}
-                    value={bidStepInput}
-                    onChange={(e) => setBidStepInput(e.target.value)}
-                    placeholder="10"
-                    style={{ width: 64, border: 'none', outline: 'none', fontSize: 16, textAlign: 'center', padding: '12px 0', background: 'transparent' }}
-                  />
-                  <span style={{ fontSize: 14, color: '#6B7280' }}>分</span>
-                </div>
-                <button
-                  className="btn btn-primary"
-                  style={{ width: 'auto', flex: '0 0 auto', padding: '0 22px', whiteSpace: 'nowrap' }}
-                  onClick={handleSaveBidStep}
-                >
-                  保存
-                </button>
-              </div>
-              {bidStep !== null && (
-                <div style={{ fontSize: 13, color: '#5A6069', marginTop: 10 }}>
-                  当前：{bidStep > 0 ? `${bidStep} 分台阶` : '自由加价（+1 起）'}
-                </div>
-              )}
-
-              <div style={{ borderTop: '1px solid #F0F0F0', margin: '16px 0' }} />
-
-              <div style={{ fontWeight: 600, fontSize: 16 }}>大屏上架物品</div>
-              <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 14px', lineHeight: 1.6 }}>
-                选择要在大屏展示的拍品；选「无」则大屏回到等待上架。
-              </p>
+          {/* 现场操作台：吸顶常驻，操作当前上屏拍品无需滚动 */}
+          <div
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 12,
+              background: 'rgba(255,255,255,0.97)',
+              backdropFilter: 'blur(6px)',
+              borderBottom: '1px solid #f2eadf',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
+              padding: '10px 12px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                className="btn"
+                style={{
+                  width: 'auto',
+                  padding: '8px 10px',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  background: bidGlobalOpen ? '#DCFCE7' : '#FEE2E2',
+                  color: bidGlobalOpen ? '#15803D' : '#B91C1C',
+                  border: bidGlobalOpen ? '1px solid #86EFAC' : '1px solid #FCA5A5'
+                }}
+                onClick={handleToggleBidGlobal}
+              >
+                {bidGlobalOpen ? '🟢 出价全开' : '🔴 出价全停'}
+              </button>
               <select
-                value={items.find((i) => i.is_current)?.id || ''}
+                value={currentItem?.id || ''}
                 onChange={(e) => handleChangeDisplayItem(e.target.value)}
-                style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 15, background: '#fff', outline: 'none', color: '#111827' }}
+                style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', outline: 'none', color: '#111827' }}
               >
                 <option value="">无（等待上架）</option>
                 {items.filter((i) => i.status === 'active').map((item) => (
@@ -1334,10 +1558,109 @@ export default function Admin() {
                 ))}
               </select>
             </div>
+            {!bidGlobalOpen && (
+              <div style={{ fontSize: 12, color: '#B91C1C', marginTop: 6 }}>
+                全场出价已暂停：员工暂时无法出价，单件「开放出价」按钮同时失效（点上方按钮可一次全部开启）。
+              </div>
+            )}
+
+            {currentItem ? (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 8, fontSize: 13 }}>
+                  <span style={{ fontWeight: 600 }}>{adminItemLabel(currentItem)}</span>
+                  <span className={`badge ${currentItem.status === 'active' ? 'badge-active' : currentItem.status === 'settled' ? 'badge-settled' : 'badge-pending'}`}>
+                    {currentItem.status === 'active' ? '进行中' : currentItem.status === 'settled' ? '已结标' : '未开始'}
+                  </span>
+                  {currentItem.status === 'active' && (
+                    <span className="badge" style={!bidGlobalOpen
+                      ? { background: '#FEE2E2', color: '#B91C1C' }
+                      : bidOpenMap[currentItem.id]
+                        ? { background: '#DCFCE7', color: '#15803D' }
+                        : { background: '#FEF3C7', color: '#B45309' }}>
+                      {!bidGlobalOpen ? '⛔ 全场暂停' : bidOpenMap[currentItem.id] ? '🔓 已开放出价' : '⏳ 待开放出价'}
+                    </span>
+                  )}
+                  {currentItem.auto_settle && (
+                    <span className="badge" style={{ background: '#FEE2E2', color: '#B91C1C' }}>⏱ 自动截标中</span>
+                  )}
+                </div>
+
+                {currentItem.status === 'active' ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                      <button
+                        className="btn"
+                        disabled={!bidGlobalOpen}
+                        style={{
+                          width: 'auto',
+                          padding: '8px 14px',
+                          fontSize: 13,
+                          opacity: bidGlobalOpen ? 1 : 0.5,
+                          background: bidOpenMap[currentItem.id] ? '#F3F4F6' : '#16A34A',
+                          color: bidOpenMap[currentItem.id] ? '#374151' : '#fff',
+                          border: bidOpenMap[currentItem.id] ? '1px solid #D1D5DB' : 'none'
+                        }}
+                        onClick={() => handleToggleBidOpen(currentItem)}
+                      >{bidOpenMap[currentItem.id] ? '⏸ 暂停出价' : '✅ 开放出价'}</button>
+                      <button
+                        className="btn btn-danger"
+                        style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }}
+                        onClick={() => handleSettle(currentItem.id, currentItem.item_name, currentItem.is_trial)}
+                      >立即结标</button>
+                      {currentItem.is_blind && !currentItem.is_sealed && (
+                        <button
+                          className="btn btn-outline"
+                          style={{ width: 'auto', padding: '8px 14px', fontSize: 13, color: '#7C3AED', borderColor: '#7C3AED' }}
+                          onClick={() => handleRevealItem(currentItem)}
+                        >🔓 公开名称</button>
+                      )}
+                      {currentItem.is_sealed && (
+                        <button
+                          className="btn btn-outline"
+                          style={{ width: 'auto', padding: '8px 14px', fontSize: 13, color: '#7C3AED', borderColor: '#7C3AED' }}
+                          onClick={() => handleToggleNameVisibility(currentItem)}
+                        >{currentItem.is_blind ? '🔓 公开名称' : '🎁 不公开名称'}</button>
+                      )}
+                    </div>
+                    <CountdownControls
+                      item={currentItem}
+                      compact
+                      onStart={(seconds) => handleCountdown(currentItem, seconds)}
+                      onCancel={() => handleCancelCountdown(currentItem)}
+                    />
+                  </>
+                ) : (
+                  <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>
+                    该拍品已结标，在上方选择下一件拍品即可继续上屏。
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>
+                当前没有拍品上屏。在上方选择一件拍品即可推送到大屏，页面滚动时本操作台始终固定在顶部。
+              </div>
+            )}
+          </div>
+
+          <div style={{ margin: 12 }}>
+            {!showItemForm && (
+              <button className="btn btn-success" onClick={openItemForm}>+ 新增商品</button>
+            )}
 
             {showItemForm && (
               <div className="card" style={{ margin: 0 }}>
                 <div style={{ fontWeight: 600, marginBottom: 12 }}>新增竞标商品</div>
+
+                <label style={{ fontSize: 13, color: '#5A6069' }}>序号（选填，1~15，用于排序与对外编号）</label>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  placeholder="例如：3"
+                  value={form.seq}
+                  onChange={(e) => setForm({ ...form, seq: e.target.value })}
+                />
 
                 <label style={{ fontSize: 13, color: '#5A6069' }}>商品名称</label>
                 <input
@@ -1443,7 +1766,7 @@ export default function Admin() {
                       background: form.isSealed ? '#7C3AED' : '#f0f0f0',
                       color: form.isSealed ? 'white' : '#333'
                     }}
-                    onClick={() => setForm({ ...form, isBlind: false, isTrial: false, isSealed: true })}
+                    onClick={() => setForm({ ...form, isBlind: true, isTrial: false, isSealed: true })}
                   >🔒 暗标</button>
                   <button
                     type="button"
@@ -1458,15 +1781,46 @@ export default function Admin() {
                     onClick={() => setForm({ ...form, isBlind: false, isTrial: true, isSealed: false })}
                   >🧪 试拍</button>
                 </div>
-                <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
-                  {form.isTrial
-                    ? '试拍：员工照常冻结积分出价，结标后公布得标者（与正式拍卖一致），但所有冻结积分原路退回、不实际扣分。'
-                    : form.isSealed
-                      ? '暗标：每名员工只能出价一次，出价后不可修改、不可撤销；竞拍期间大屏不显示最高价，结标后统一揭晓。'
-                      : form.isBlind
-                        ? '盲盒结标前对外只显示「盲盒N」，并隐藏图片与描述；结标后显示「盲盒N-真实名称」。管理员可随时改为公开拍品。'
-                        : '公开竞拍：商品名称、图片和描述对所有员工可见，出价可多次上调。'}
-                </p>
+                <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 12, lineHeight: 1.7 }}>
+                  {form.isTrial ? (
+                    <>
+                      <div>试拍：员工照常冻结积分出价，结标后公布得标者（与正式拍卖一致）</div>
+                      <div>所有冻结积分原路退回，<b>不实际扣分</b></div>
+                    </>
+                  ) : form.isSealed ? (
+                    <>
+                      <div>暗标：每名员工<b>只能出价一次</b>，出价后不可修改、不可撤销</div>
+                      <div>竞拍期间大屏不显示最高价，结标后统一揭晓</div>
+                      <div>默认不公开名称（对外显示「盲盒N」），结标前可随时改为公开</div>
+                    </>
+                  ) : form.isBlind ? (
+                    <>
+                      <div>盲盒结标前对外只显示「盲盒N」，隐藏图片与描述</div>
+                      <div>结标后显示「盲盒N-真实名称」，管理员可随时改为公开拍品</div>
+                    </>
+                  ) : (
+                    <div>公开竞拍：名称、图片、描述对所有员工可见，出价可多次上调</div>
+                  )}
+                </div>
+
+                {!form.isTrial && !form.isSealed && (
+                  <>
+                    <label style={{ fontSize: 13, color: '#5A6069' }}>定金（选填，0 = 无需想要）</label>
+                    <input
+                      className="input"
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      placeholder="例如：50"
+                      value={form.deposit}
+                      onChange={(e) => setForm({ ...form, deposit: e.target.value })}
+                    />
+                    <div style={{ fontSize: 12, color: '#6B7280', margin: '6px 0 10px', lineHeight: 1.7 }}>
+                      <div>员工点「想要」交定金后才能出价，定金算入出价、未中标退回</div>
+                      <div>暗标 / 试拍不收定金</div>
+                    </div>
+                  </>
+                )}
 
                 <label style={{ fontSize: 13, color: '#5A6069' }}>开始时间</label>
                 <input
@@ -1475,14 +1829,10 @@ export default function Admin() {
                   value={form.start}
                   onChange={(e) => setForm({ ...form, start: e.target.value })}
                 />
-
-                <label style={{ fontSize: 13, color: '#5A6069' }}>结束时间</label>
-                <input
-                  className="input"
-                  type="datetime-local"
-                  value={form.end}
-                  onChange={(e) => setForm({ ...form, end: e.target.value })}
-                />
+                <div style={{ fontSize: 12, color: '#6B7280', margin: '6px 0 0', lineHeight: 1.7 }}>
+                  <div>结束时间由主持人现场控场决定，无需预设</div>
+                  <div>可用「立即结标」或「一键倒计时」截标</div>
+                </div>
 
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="btn btn-success" disabled={imageUploading} onClick={handleCreateItem}>
@@ -1493,90 +1843,29 @@ export default function Admin() {
               </div>
             )}
           </div>
-          <div style={{ margin: '0 12px 8px', fontSize: 13, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
-            大屏拍卖只显示标记为「🖥️ 大屏当前」的拍品。多件同时进行中时，点「设为大屏当前」切换。
+          <div style={{ margin: '0 12px 8px', fontSize: 13, color: '#A66300', background: '#FFF8E1', padding: '8px 10px', borderRadius: 8, lineHeight: 1.7 }}>
+            <div>大屏只显示顶部「现场操作台」选中的拍品，切换不用滚动列表</div>
+            <div>多件同时进行中时，也可点卡片上的「设为大屏当前」切换</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', alignItems: 'start', gap: 12, padding: '0 12px 12px' }}>
-          {items.map((item) => (
-            <div className="card" key={item.id} style={{ margin: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    {adminItemLabel(item)}
-                    {item.is_trial && (
-                      <span className="badge" style={{ background: '#E8F5E9', color: '#0F7B5F' }}>🧪 试拍</span>
-                    )}
-                    {item.is_sealed && (
-                      <span className="badge" style={{ background: '#F3E8FF', color: '#7C3AED' }}>🔒 暗标</span>
-                    )}
-                    {item.is_current && (
-                      <span className="badge" style={{ background: '#FFF3E0', color: '#B45309' }}>🖥️ 大屏当前</span>
-                    )}
-                    {item.auto_settle && (
-                      <span className="badge" style={{ background: '#FEE2E2', color: '#B91C1C' }}>⏱ 自动截标中</span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 13, color: '#6B7280' }}>
-                    起标 {item.base_points} 分 · {item.end_time ? new Date(item.end_time).toLocaleString('zh-CN') : '未设置'}
-                  </div>
-                </div>
-                <span className={`badge ${item.status === 'active' ? 'badge-active' : item.status === 'settled' ? 'badge-settled' : 'badge-pending'}`}>
-                  {item.status === 'active' ? '进行中' : item.status === 'settled' ? '已结标' : '未开始'}
-                </span>
-              </div>
-              {item.status === 'active' && !item.is_current && (
-                <button
-                  className="btn btn-outline"
-                  style={{ marginTop: 12 }}
-                  onClick={() => handleSetDisplayItem(item)}
-                >🖥️ 设为大屏当前</button>
-              )}
-              {item.status === 'active' && (
-                <CountdownControls
-                  item={item}
-                  onStart={(seconds) => handleCountdown(item, seconds)}
-                  onCancel={() => handleCancelCountdown(item)}
-                />
-              )}
-              {item.status === 'active' && (
-                <button
-                  className="btn btn-danger"
-                  style={{ marginTop: 12 }}
-                  onClick={() => handleSettle(item.id, item.item_name, item.is_trial)}
-                >立即结标</button>
-              )}
-              {item.is_blind && !item.is_sealed && (
-                <button
-                  className="btn btn-outline"
-                  style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
-                  onClick={() => handleRevealItem(item)}
-                >🔓 改为公开拍品</button>
-              )}
-              {item.is_sealed && item.status !== 'settled' && (
-                <button
-                  className="btn btn-outline"
-                  style={{ marginTop: 8, color: '#7C3AED', borderColor: '#7C3AED' }}
-                  onClick={() => handleToggleNameVisibility(item)}
-                >{item.is_blind ? '🔓 公开名称' : '🎁 不公开名称（变盲盒）'}</button>
-              )}
-              <button
-                className="btn btn-outline"
-                style={{ marginTop: 8 }}
-                onClick={() => handleReplaceImage(item)}
-              >🖼️ {item.image_url ? '更换图片' : '上传图片'}</button>
-              <button
-                className="btn btn-outline"
-                style={{ marginTop: 8 }}
-                onClick={() => navigate(`/bid?id=${item.id}`, { state: { from: '/admin?tab=items' } })}
-              >查看出价详情</button>
-              <button
-                className="btn btn-outline"
-                style={{ marginTop: 8, color: '#E63946', borderColor: '#E63946' }}
-                onClick={() => handleDeleteItem(item)}
-              >删除商品</button>
-            </div>
-          ))}
+            {openItems.map(renderItemCard)}
           </div>
+          {settledItems.length > 0 && (
+            <div style={{ padding: '0 12px 12px' }}>
+              <button
+                className="btn btn-outline"
+                style={{ width: '100%' }}
+                onClick={() => setShowSettledItems((v) => !v)}
+              >
+                📦 已结标拍品（{settledItems.length} 件）{showSettledItems ? '▲' : '▼'}
+              </button>
+              {showSettledItems && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', alignItems: 'start', gap: 12, marginTop: 12 }}>
+                  {settledItems.map(renderItemCard)}
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
 
@@ -1915,7 +2204,7 @@ export default function Admin() {
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>实时前 10</div>
                   {gameTop.map((p) => (
                     <div key={p.employee_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', fontSize: 13 }}>
-                      <span style={{ width: 22, color: '#6B7280', fontWeight: 700 }}>{p.rank_no}</span>
+                      <span style={{ minWidth: 22, flexShrink: 0, whiteSpace: 'nowrap', textAlign: 'right', color: '#6B7280', fontWeight: 700 }}>{p.rank_no}</span>
                       <span style={{ flex: 1 }}>
                         {p.name}
                         <span style={{ color: '#6B7280', fontSize: 11, marginLeft: 6 }}>{p.department}</span>
@@ -2096,9 +2385,10 @@ export default function Admin() {
 
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🎚️ 大屏弹幕节奏</h4>
-            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
-              弹幕多时调低密度、调快速度；冷场时反之。保存后大屏 1.5 秒内生效。
-            </p>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
+              <div>弹幕多时调低密度、调快速度；冷场时反之</div>
+              <div>保存后大屏 <b>1.5 秒</b>内生效</div>
+            </div>
 
             <div style={{ fontSize: 13, color: '#5A6069', marginBottom: 6 }}>密度</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
@@ -2165,16 +2455,18 @@ export default function Admin() {
                 </button>
               ))}
             </div>
-            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginTop: 10 }}>
-              关闭不显示；顶部 / 底部只在上 / 下方滚动；全屏整屏滚动。
-            </p>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginTop: 10 }}>
+              <div>关闭：不显示弹幕</div>
+              <div>顶部 / 底部：只在上 / 下方滚动；全屏：整屏滚动</div>
+            </div>
           </div>
 
           <div className="card">
             <h4 style={{ fontSize: 15, marginBottom: 6 }}>🚫 敏感词库</h4>
-            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 8 }}>
-              每行一个词，或用逗号分隔；命中的弹幕会被服务端拒绝。留空表示不过滤。
-            </p>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 8 }}>
+              <div>每行一个词，或用逗号分隔；留空表示不过滤</div>
+              <div>命中的弹幕会被服务端直接拒绝</div>
+            </div>
             <textarea
               className="input"
               rows={5}
@@ -2239,15 +2531,80 @@ export default function Admin() {
               marginBottom: 16,
               padding: 16,
               borderRadius: 12,
+              border: '1px solid #E5E7EB',
+              background: '#FFFFFF'
+            }}
+          >
+            <h4 style={{ fontSize: 15, marginBottom: 8 }}>📶 网络测速</h4>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
+              <div>测手机到数据库的实际耗时，用来判断现场网络够不够快</div>
+              <div>建议在会场用 WiFi 与手机流量各测一次</div>
+            </div>
+            <button
+              className="btn btn-outline"
+              style={{ width: 'auto', padding: '8px 16px' }}
+              onClick={() => navigate('/speed')}
+            >
+              打开测速页 →
+            </button>
+          </div>
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 16,
+              borderRadius: 12,
+              border: '1px solid #E5E7EB',
+              background: '#FFFFFF'
+            }}
+          >
+            <h4 style={{ fontSize: 15, marginBottom: 8 }}>🔢 出价台阶</h4>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
+              <div>每次出价必须是设置数字的整数倍，例如设为 <b>10</b>，则只能出 50、60、70 这类金额</div>
+              <div>填 0 表示自由加价（每次可加 1 分）；一般开场前设定一次即可</div>
+            </div>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto', border: '1px solid #E5E7EB', borderRadius: 10, padding: '0 12px', background: '#fff' }}>
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={bidStepInput}
+                  onChange={(e) => setBidStepInput(e.target.value)}
+                  placeholder="10"
+                  style={{ width: 64, border: 'none', outline: 'none', fontSize: 16, textAlign: 'center', padding: '12px 0', background: 'transparent' }}
+                />
+                <span style={{ fontSize: 14, color: '#6B7280' }}>分</span>
+              </div>
+              <button
+                className="btn btn-primary"
+                style={{ width: 'auto', flex: '0 0 auto', padding: '0 22px', whiteSpace: 'nowrap' }}
+                onClick={handleSaveBidStep}
+              >
+                保存
+              </button>
+            </div>
+            {bidStep !== null && (
+              <div style={{ fontSize: 13, color: '#5A6069', marginTop: 10 }}>
+                当前：{bidStep > 0 ? `${bidStep} 分台阶` : '自由加价（+1 起）'}
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 16,
+              borderRadius: 12,
               border: '1px solid #F3E1B5',
               background: '#FFFDF5'
             }}
           >
             <h4 style={{ fontSize: 15, marginBottom: 8 }}>🏷 品牌设置</h4>
-            <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 10 }}>
-              公司全称用于现场大屏（字号大、单独一行）；公司简称用于员工手机端（登录页、首页导航、浏览器标签）。
-              简称留空时会自动取全称前 6 字加省略号。
-            </p>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7, marginBottom: 10 }}>
+              <div>公司全称用于现场大屏（字号大、单独一行）</div>
+              <div>公司简称用于员工手机端（登录页、首页导航、浏览器标签）</div>
+              <div>简称留空时自动取全称前 6 字加省略号</div>
+            </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input
                 className="input"
@@ -2591,7 +2948,7 @@ function ScreenRemote({ mode, onSwitch, disabled, compact = false }) {
   )
 }
 
-function CountdownControls({ item, onStart, onCancel }) {
+function CountdownControls({ item, onStart, onCancel, compact = false }) {
   const [minutes, setMinutes] = useState('1.5')
 
   const seconds = Math.round(Number(minutes) * 60)
@@ -2605,12 +2962,14 @@ function CountdownControls({ item, onStart, onCancel }) {
   const smallBtn = { width: 'auto', padding: '6px 11px', fontSize: 13 }
 
   return (
-    <div style={{ marginTop: 12, padding: '10px 12px', background: '#fafafa', borderRadius: 10, border: '1px solid #f0f0f0' }}>
-      <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 8 }}>⏱ 自动截标时长</div>
+    <div style={compact
+      ? { marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13 }
+      : { marginTop: 12, padding: '10px 12px', background: '#fafafa', borderRadius: 10, border: '1px solid #f0f0f0' }}>
+      {!compact && <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 8 }}>⏱ 自动截标时长</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(10)}>10 秒</button>
+        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(20)}>20 秒</button>
         <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(30)}>30 秒</button>
-        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(60)}>1 分钟</button>
-        <button className="btn btn-secondary" style={smallBtn} onClick={() => onStart(120)}>2 分钟</button>
         <span style={{ width: 1, height: 20, background: '#e5e5e5' }} />
         <span style={{ fontSize: 13, color: '#5A6069' }}>自定义</span>
         <input
@@ -2640,9 +2999,11 @@ function CountdownControls({ item, onStart, onCancel }) {
           <button className="btn btn-outline" style={smallBtn} onClick={onCancel}>取消自动截标</button>
         )}
       </div>
-      <div style={{ fontSize: 11, color: valid ? '#6B7280' : '#d33', marginTop: 6 }}>
-        {valid ? `= ${hint}` : hint}
-      </div>
+      {(compact ? !valid : true) && (
+        <div style={{ fontSize: 11, color: valid ? '#6B7280' : '#d33', marginTop: compact ? 0 : 6 }}>
+          {valid ? `= ${hint}` : hint}
+        </div>
+      )}
     </div>
   )
 }

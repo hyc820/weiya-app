@@ -108,7 +108,7 @@ export default function Display() {
       }
       offsetRef.current = new Date(s.server_now).getTime() - Date.now()
       const [t, st, lobby] = await Promise.all([
-        db.getGameLeaderboard(s.id, 8),
+        db.getGameLeaderboard(s.id, 10),
         db.getGameStats(s.id),
         db.getGameLobbyCount(s.id)
       ])
@@ -391,6 +391,22 @@ export default function Display() {
           font-family: inherit;
           transition: background .5s ease;
         }
+        @keyframes dpPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.13); }
+        }
+        @keyframes dpBlink {
+          50% { opacity: .22; }
+        }
+        @keyframes dpSlideIn {
+          from { transform: translateY(10px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes dpConfettiFall {
+          0% { transform: translate3d(0, -16vh, 0) rotate(0deg); opacity: 0; }
+          8% { opacity: 1; }
+          100% { transform: translate3d(0, 112vh, 0) rotate(760deg); opacity: .95; }
+        }
         .dp-header {
           display: flex;
           justify-content: space-between;
@@ -476,7 +492,7 @@ export default function Display() {
           display: flex;
           align-items: center;
           gap: .8vw;
-          padding: .7vh 1vw;
+          padding: .45vh 1vw;
           border-radius: 12px;
           background: rgba(255,255,255,.06);
           border: 1px solid rgba(255,255,255,.05);
@@ -847,6 +863,10 @@ function IdleScene({ brand }) {
 }
 
 function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready, joinUrl }) {
+  const nTop = (top || []).length || 1
+  const rankScale = nTop <= 3 ? 1.4 : nTop <= 5 ? 1.25 : nTop <= 8 ? 1.1 : 1
+  const rankF = (min, pref, max) =>
+    `clamp(${Math.round(min * rankScale)}px, ${(pref * rankScale).toFixed(2)}vw, ${Math.round(max * rankScale)}px)`
   if (!session || session.status === 'cancelled') {
     return (
       <div className="dp-card" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
@@ -911,7 +931,7 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready
           </div>
           <div
             style={{
-              fontSize: 'clamp(42px,6vw,100px)',
+              fontSize: 'clamp(36px,5.2vw,84px)',
               fontWeight: 900,
               lineHeight: 1,
               fontVariantNumeric: 'tabular-nums',
@@ -928,22 +948,23 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '.7vh', marginTop: '1.6vh', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: `${0.4 * rankScale}vh`, marginTop: '1vh', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         {top.map((p, i) => (
           <div
             key={p.employee_id}
             className="dp-row"
             style={{
+              padding: `${0.45 * rankScale}vh 1vw`,
               background: i === 0 ? 'linear-gradient(90deg, rgba(255,209,102,.22), rgba(255,209,102,.03))' : undefined,
               border: i === 0 ? '1px solid rgba(255,209,102,.4)' : undefined
             }}
           >
-            <div style={{ width: 'clamp(30px,2.6vw,46px)', textAlign: 'center', fontWeight: 900, fontSize: 'clamp(16px,1.5vw,26px)', color: i < 3 ? '#FFD166' : 'rgba(255,255,255,.62)' }}>
+            <div style={{ width: 'clamp(30px,2.6vw,46px)', textAlign: 'center', fontWeight: 900, fontSize: rankF(16, 1.5, 26), color: i < 3 ? '#FFD166' : 'rgba(255,255,255,.62)' }}>
               {p.rank_no}
             </div>
             <div style={{ width: 'clamp(130px,11vw,200px)', overflow: 'hidden' }}>
-              <div style={{ fontSize: 'clamp(16px,1.5vw,26px)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-              <div style={{ fontSize: 'clamp(10px,.8vw,13px)', opacity: 0.45 }}>{p.department || '—'}</div>
+              <div style={{ fontSize: rankF(16, 1.5, 26), fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+              <div style={{ fontSize: rankF(10, 0.8, 13), opacity: 0.45 }}>{p.department || '—'}</div>
             </div>
             <div style={{ flex: 1, height: 'clamp(9px,1vh,16px)', background: 'rgba(255,255,255,.07)', borderRadius: 999 }}>
               <div className="dp-bar" style={{ width: `${(p.score / maxScore) * 100}%` }} />
@@ -951,15 +972,15 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready
             <div style={{ width: 'clamp(120px,10vw,200px)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
               {session.status === 'settled' ? (
                 <>
-                  <div style={{ fontSize: 'clamp(20px,2vw,36px)', fontWeight: 900, color: '#7CE0D3', lineHeight: 1.1 }}>
+                  <div style={{ fontSize: rankF(20, 2, 36), fontWeight: 900, color: '#7CE0D3', lineHeight: 1.1 }}>
                     +{fmt(p.reward_points)} 分
                   </div>
-                  <div style={{ fontSize: 'clamp(11px,.9vw,15px)', color: 'rgba(255,255,255,.60)', marginTop: 2 }}>
+                  <div style={{ fontSize: rankF(11, 0.9, 15), color: 'rgba(255,255,255,.60)', marginTop: 2 }}>
                     ¥{fmt(p.score)}
                   </div>
                 </>
               ) : (
-                <div style={{ fontSize: 'clamp(16px,1.6vw,28px)', fontWeight: 900, color: '#FFD166' }}>
+                <div style={{ fontSize: rankF(16, 1.6, 28), fontWeight: 900, color: '#FFD166' }}>
                   ¥{fmt(p.score)}
                 </div>
               )}
@@ -994,6 +1015,45 @@ function GameScene({ session, top, stats, lobbyCount, maxScore, remaining, ready
 
 function AuctionScene({ auction, remaining }) {
   const item = auction?.item
+  const { ensure, tone } = useAudioCue()
+  const settledKeyRef = useRef(null)
+  const beepRef = useRef(-1)
+  const [burst, setBurst] = useState(0)
+
+  // 浏览器要求先有用户交互才允许播放声音：首次点击/按键时解锁
+  useEffect(() => {
+    const unlock = () => ensure()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    window.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const urgent = auction?.mode === 'active' && item?.auto_settle && remaining > 0 && remaining <= 10
+
+  // 最后 10 秒：每秒一次心跳音
+  useEffect(() => {
+    if (!urgent) return
+    if (beepRef.current === remaining) return
+    beepRef.current = remaining
+    tone(74, 0.16, { type: 'sine', gain: 0.34 })
+    tone(52, 0.2, { type: 'sine', gain: 0.3, delay: 0.16 })
+  }, [urgent, remaining])
+
+  // 结标瞬间：撒花 + 三连上扬音，同一拍品只触发一次
+  useEffect(() => {
+    if (auction?.mode !== 'settled' || !auction?.item?.id) return
+    const key = `${auction.item.id}|${auction.item.settled_at || ''}`
+    if (settledKeyRef.current === key) return
+    settledKeyRef.current = key
+    setBurst((n) => n + 1)
+    tone(523, 0.16, { type: 'triangle', gain: 0.36 })
+    tone(659, 0.16, { type: 'triangle', gain: 0.36, delay: 0.14 })
+    tone(784, 0.34, { type: 'triangle', gain: 0.36, delay: 0.28 })
+  }, [auction?.mode, auction?.item?.id, auction?.item?.settled_at])
 
   if (!item) {
     return (
@@ -1008,12 +1068,13 @@ function AuctionScene({ auction, remaining }) {
 
   if (auction.mode === 'settled') {
     return (
-      <div className="dp-card" style={{ flex: 1, padding: '2.6vh 2.2vw' }}>
+      <div className="dp-card" style={{ flex: 1, padding: '2.6vh 2.2vw', position: 'relative', overflow: 'hidden' }}>
+        {burst > 0 && <ConfettiBurst seed={burst} />}
         <div
           className="dp-auction-live"
           style={{
             display: 'grid',
-            gridTemplateColumns: '0.9fr 1.1fr',
+            gridTemplateColumns: '0.85fr 1.15fr',
             gap: '2.4vw',
             flex: 1,
             minHeight: 0,
@@ -1034,12 +1095,21 @@ function AuctionScene({ auction, remaining }) {
               textAlign: 'center'
             }}
           >
+            {item.seq != null && (
+              <div style={{ fontSize: 'clamp(18px,1.8vw,30px)', fontWeight: 700, color: '#FFD166', letterSpacing: 3, marginBottom: '1.2vh' }}>
+                第 {item.seq} 件
+              </div>
+            )}
             <div
               style={{
-                fontSize: 'clamp(28px,3.2vw,58px)',
+                fontSize: 'clamp(36px,4.2vw,78px)',
                 fontWeight: 900,
-                lineHeight: 1.15,
+                lineHeight: 1.1,
                 maxWidth: '100%',
+                overflow: 'hidden',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
                 wordBreak: 'break-word',
                 color: '#fff'
               }}
@@ -1051,7 +1121,7 @@ function AuctionScene({ auction, remaining }) {
                 src={item.image_url}
                 alt={item.item_name}
                 style={{
-                  maxHeight: '44vh',
+                  maxHeight: '70vh',
                   maxWidth: '100%',
                   borderRadius: 20,
                   objectFit: 'contain',
@@ -1065,34 +1135,35 @@ function AuctionScene({ auction, remaining }) {
 
           {/* 右：得标资讯 + 统计 */}
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: 'clamp(15px,1.35vw,24px)', color: 'rgba(255,255,255,.78)', letterSpacing: 3 }}>
-              {item.is_trial ? '🧪 试拍 · 得 标 者' : '得 标 者'}
-            </div>
-
             {auction.winner ? (
               <>
-                <div
-                  style={{
-                    fontSize: 'clamp(44px,5.6vw,104px)',
-                    fontWeight: 800,
-                    color: '#FFD166',
-                    lineHeight: 1.05,
-                    maxWidth: '100%',
-                    overflow: 'hidden',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    wordBreak: 'break-word',
-                    animation: 'dp-pop .6s ease-out'
-                  }}
-                >
-                  {auction.winner.name}
-                </div>
-                <div style={{ fontSize: 'clamp(14px,1.3vw,22px)', color: 'rgba(255,255,255,.72)', marginTop: 6 }}>
-                  {auction.winner.department} · {auction.winner.employee_no}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '1.1vw', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 'clamp(20px,1.8vw,34px)', fontWeight: 700, color: 'rgba(255,255,255,.82)', letterSpacing: 2, whiteSpace: 'nowrap' }}>
+                    {item.is_trial ? '🧪 试拍 · ' : ''}得标者：
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 'clamp(48px,6vw,116px)',
+                      fontWeight: 800,
+                      color: '#FFD166',
+                      lineHeight: 1,
+                      maxWidth: '100%',
+                      overflow: 'hidden',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      wordBreak: 'break-word',
+                      animation: 'dp-pop .6s ease-out'
+                    }}
+                  >
+                    {auction.winner.name}
+                  </span>
+                  <span style={{ fontSize: 'clamp(16px,1.5vw,28px)', color: 'rgba(255,255,255,.68)', letterSpacing: 1, whiteSpace: 'nowrap' }}>
+                    {auction.winner.department} · {auction.winner.employee_no}
+                  </span>
                 </div>
                 {Number(auction.stats?.tied_highest_count) > 1 && (
-                  <div style={{ fontSize: 'clamp(13px,1.15vw,20px)', color: 'rgba(255,255,255,.78)', marginTop: '1.2vh' }}>
+                  <div style={{ fontSize: 'clamp(13px,1.15vw,20px)', color: 'rgba(255,255,255,.78)', marginTop: '1.4vh' }}>
                     同价 {fmt(auction.winner.win_points)} 分 · {fmt(auction.stats.tied_highest_count)} 人并列 · 先出价者得标
                   </div>
                 )}
@@ -1103,7 +1174,7 @@ function AuctionScene({ auction, remaining }) {
                       alignSelf: 'flex-start',
                       alignItems: 'center',
                       gap: 8,
-                      marginTop: '1.4vh',
+                      marginTop: '1.8vh',
                       background: 'rgba(42,157,143,.2)',
                       color: '#7CE0D3',
                       border: '1px solid rgba(42,157,143,.55)',
@@ -1119,12 +1190,12 @@ function AuctionScene({ auction, remaining }) {
                 )}
               </>
             ) : (
-              <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.72)', marginTop: '2.4vh' }}>
+              <div style={{ fontSize: 'clamp(26px,3vw,52px)', color: 'rgba(255,255,255,.72)' }}>
                 {item.is_trial ? `试拍最高价 ${fmt(auction.stats?.highest_bid)} 分 · 无得标者` : '本件流标（无人出价）'}
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.2vw', marginTop: '3.4vh' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1.4vw', marginTop: '11vh' }}>
               <BigStat label={auction.winner ? '得标价' : '最高价'} value={`${fmt(auction.stats?.highest_bid)} 分`} highlight />
               <BigStat label="出价人数" value={fmt(auction.stats?.bidder_count)} />
               <BigStat label="出价总次数" value={fmt(auction.stats?.bid_count)} />
@@ -1141,6 +1212,11 @@ function AuctionScene({ auction, remaining }) {
         <div style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.60)', letterSpacing: 4 }}>
           下一件拍品
         </div>
+        {item.seq != null && (
+          <div style={{ fontSize: 'clamp(16px,1.5vw,26px)', fontWeight: 700, color: 'rgba(255,209,102,.85)', letterSpacing: 3, marginTop: 10 }}>
+            第 {item.seq} 件
+          </div>
+        )}
         <div style={{ fontSize: 'clamp(36px,5vw,90px)', fontWeight: 900, color: '#FFD166', marginTop: 10 }}>
           {item.item_name}
         </div>
@@ -1227,6 +1303,11 @@ function AuctionScene({ auction, remaining }) {
               {item.item_name}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {item.seq != null && (
+                <span style={{ background: 'rgba(255,209,102,.16)', color: '#FFD166', border: '1px solid rgba(255,209,102,.5)', borderRadius: 999, padding: '6px 18px', fontSize: 'clamp(16px,1.5vw,26px)', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                  第 {item.seq} 件
+                </span>
+              )}
               <span
                 style={{
                   display: 'inline-flex',
@@ -1260,6 +1341,11 @@ function AuctionScene({ auction, remaining }) {
 
           <div style={{ fontSize: 'clamp(17px,1.35vw,26px)', color: 'rgba(255,255,255,.62)' }}>
             起标 {fmt(item.base_points)} 分
+            {!item.is_sealed && !item.is_trial && item.deposit > 0 && (
+              <span style={{ color: '#FFD166', fontWeight: 700, marginLeft: '0.6vw' }}>
+                · ❤️ {item.want_count || 0} 人想要
+              </span>
+            )}
             {item.description ? ` · ${item.description}` : ''}
             {!item.auto_settle && item.end_time ? ` · 结束时间 ${fmtTime(item.end_time)}` : ''}
           </div>
@@ -1328,18 +1414,38 @@ function AuctionScene({ auction, remaining }) {
             }}
           >
             {item.auto_settle && (
-              <div className="dp-stat" style={{ minWidth: 0, padding: '1.6vh .8vw', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(0,0,0,.18)' }}>
-                <div style={{ fontSize: 'clamp(13px,1.05vw,18px)', color: 'rgba(255,255,255,.72)', marginBottom: 6, whiteSpace: 'nowrap', letterSpacing: 1 }}>
-                  剩余时间
+              <div
+                className="dp-stat"
+                style={{
+                  minWidth: 0,
+                  padding: '1.6vh .8vw',
+                  border: urgent ? '1px solid rgba(255,90,90,.8)' : '1px solid rgba(255,255,255,.08)',
+                  background: urgent ? 'rgba(255,60,60,.16)' : 'rgba(0,0,0,.18)',
+                  transition: 'all .3s ease'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 'clamp(13px,1.05vw,18px)',
+                    color: urgent ? '#FFB3B3' : 'rgba(255,255,255,.72)',
+                    marginBottom: 6,
+                    whiteSpace: 'nowrap',
+                    letterSpacing: 1
+                  }}
+                >
+                  {urgent ? '⚡ 即将截标' : '剩余时间'}
                 </div>
                 <div
                   style={{
-                    fontSize: 'clamp(32px,3.3vw,64px)',
+                    fontSize: urgent ? 'clamp(40px,4.6vw,90px)' : 'clamp(32px,3.3vw,64px)',
                     fontWeight: 900,
-                    color: remaining <= 10 ? '#FF7A7A' : '#FFD166',
+                    color: urgent ? '#FF5C5C' : '#FFD166',
                     lineHeight: 1.05,
                     fontVariantNumeric: 'tabular-nums',
-                    whiteSpace: 'nowrap'
+                    whiteSpace: 'nowrap',
+                    textShadow: urgent ? '0 0 26px rgba(255,70,70,.8)' : 'none',
+                    animation: urgent ? 'dpPulse .9s ease-in-out infinite' : 'none',
+                    transition: 'font-size .25s ease, color .25s ease'
                   }}
                 >
                   {fmtCountdown(remaining)}
@@ -1366,12 +1472,72 @@ function AuctionScene({ auction, remaining }) {
             )}
           </div>
 
-          <div style={{ marginTop: '1.6vh', fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.38)' }}>
-            {item.is_sealed
-              ? '暗标进行中 · 结标后统一公布全部出价'
-              : auction.last_bid_at
-                ? `最近出价 ${fmtTime(auction.last_bid_at)}`
-                : '等待第一口价'}
+          <div style={{ marginTop: '1.6vh', display: 'flex', alignItems: 'center', gap: '0.8vw', flexWrap: 'wrap', minHeight: '3.6vh' }}>
+            {item.is_sealed ? (
+              <span style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.38)' }}>
+                暗标进行中 · 结标后统一公布全部出价
+              </span>
+            ) : auction.recent_bids && auction.recent_bids.length > 0 ? (
+              <>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: 'rgba(255,92,92,.16)',
+                    border: '1px solid rgba(255,92,92,.5)',
+                    color: '#FF9A9A',
+                    borderRadius: 999,
+                    padding: '4px 12px',
+                    fontSize: 'clamp(11px,.95vw,15px)',
+                    fontWeight: 800,
+                    letterSpacing: 1,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: '#FF5C5C',
+                      display: 'inline-block',
+                      animation: 'dpBlink 1s steps(2) infinite'
+                    }}
+                  />
+                  实时出价
+                </span>
+                {auction.recent_bids.slice(0, 4).map((b, i) => (
+                  <span
+                    key={`${b.at}-${i}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'baseline',
+                      gap: 6,
+                      background: i === 0 ? 'rgba(255,209,102,.18)' : 'rgba(255,255,255,.06)',
+                      border: i === 0 ? '1px solid rgba(255,209,102,.55)' : '1px solid rgba(255,255,255,.12)',
+                      borderRadius: 999,
+                      padding: '4px 14px',
+                      fontSize: 'clamp(12px,1.05vw,17px)',
+                      color: i === 0 ? '#FFE7A3' : 'rgba(255,255,255,.62)',
+                      fontWeight: i === 0 ? 800 : 600,
+                      whiteSpace: 'nowrap',
+                      animation: i === 0 ? 'dpSlideIn .5s ease' : 'none'
+                    }}
+                  >
+                    {b.name} 出价{' '}
+                    <b style={{ color: i === 0 ? '#FFD166' : 'rgba(255,255,255,.85)', fontVariantNumeric: 'tabular-nums' }}>
+                      {fmt(b.points)}
+                    </b>{' '}
+                    分
+                  </span>
+                ))}
+              </>
+            ) : (
+              <span style={{ fontSize: 'clamp(12px,1vw,16px)', color: 'rgba(255,255,255,.38)' }}>
+                等待第一口价
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -1409,6 +1575,83 @@ function MiniStat({ label, value, large = false }) {
       >
         {value}
       </div>
+    </div>
+  )
+}
+
+// 现场音效：用 Web Audio 实时合成，不依赖外部音频文件与网络
+function useAudioCue() {
+  const ctxRef = useRef(null)
+
+  const ensure = () => {
+    if (!ctxRef.current) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext
+        if (AC) ctxRef.current = new AC()
+      } catch (e) {
+        ctxRef.current = null
+      }
+    }
+    if (ctxRef.current && ctxRef.current.state === 'suspended') {
+      ctxRef.current.resume().catch(() => {})
+    }
+    return ctxRef.current
+  }
+
+  const tone = (freq, dur, options = {}) => {
+    const ctx = ensure()
+    if (!ctx) return
+    const { type = 'sine', gain = 0.3, delay = 0 } = options
+    const t0 = ctx.currentTime + delay
+    const osc = ctx.createOscillator()
+    const g = ctx.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(freq, t0)
+    g.gain.setValueAtTime(0.0001, t0)
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(g)
+    g.connect(ctx.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.06)
+  }
+
+  return { ensure, tone }
+}
+
+// 结标撒花：纯 CSS 粒子，不依赖 canvas 与第三方库
+function ConfettiBurst({ seed }) {
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 80 }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 0.9,
+        dur: 2.6 + Math.random() * 2,
+        w: 7 + Math.random() * 9,
+        color: ['#FFD166', '#FF6B6B', '#7CE0D3', '#C4B5FD', '#FFFFFF'][i % 5]
+      })),
+    [seed]
+  )
+
+  return (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 9 }}>
+      {pieces.map((p) => (
+        <span
+          key={p.id}
+          style={{
+            position: 'absolute',
+            left: `${p.left}%`,
+            top: 0,
+            width: p.w,
+            height: p.w * 0.55,
+            background: p.color,
+            borderRadius: 2,
+            opacity: 0,
+            animation: `dpConfettiFall ${p.dur}s linear ${p.delay}s forwards`
+          }}
+        />
+      ))}
     </div>
   )
 }

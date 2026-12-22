@@ -7,6 +7,7 @@ export default function Winners() {
   const { employee } = useAuth()
   const navigate = useNavigate()
   const [winners, setWinners] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     loadWinners()
@@ -19,27 +20,14 @@ export default function Winners() {
   }, [])
 
   const loadWinners = async () => {
-    const { data } = await supabase
-      .from('auction_winners')
-      .select(`
-        *,
-        employees (name, department, employee_no)
-      `)
-      .order('settled_at', { ascending: false })
-
-    const list = data || []
-    const ids = [...new Set(list.map((w) => w.item_id))]
-    const itemMap = {}
-
-    if (ids.length > 0) {
-      const { data: items } = await supabase
-        .from('auction_items_public')
-        .select('*')
-        .in('id', ids)
-      ;(items || []).forEach((it) => { itemMap[it.id] = it })
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('get_winners_public')
+      if (rpcError) throw rpcError
+      setWinners(rpcData || [])
+    } catch (e) {
+      setWinners([])
     }
-
-    setWinners(list.map((w) => ({ ...w, item: itemMap[w.item_id] })))
+    setLoading(false)
   }
 
   return (
@@ -50,7 +38,9 @@ export default function Winners() {
         <span></span>
       </div>
 
-      {winners.length === 0 ? (
+      {loading ? (
+        <div className="empty">加载中...</div>
+      ) : winners.length === 0 ? (
         <div className="empty">暂无得标结果</div>
       ) : (
         winners.map((w) => {
@@ -59,13 +49,13 @@ export default function Winners() {
             <div className="card" key={w.id} style={{ background: isMe ? '#E8F5E9' : 'white' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 16 }}>{w.item?.item_name || '未知商品'}</div>
+                  <div style={{ fontWeight: 600, fontSize: 16 }}>{w.item_name || '未知商品'}</div>
                   <div style={{ fontSize: 14, marginTop: 4 }}>
                     <span style={{ color: '#C2410C', fontWeight: 600 }}>
-                      {w.employees?.name || '未知'}
+                      {w.employee_name || '未知'}
                     </span>
                     <span style={{ color: '#6B7280', fontSize: 13, marginLeft: 6 }}>
-                      {w.employees?.department} · {w.employees?.employee_no}
+                      {w.department} · {w.employee_no}
                     </span>
                   </div>
                   <div style={{ color: '#5A6069', fontSize: 13, marginTop: 4 }}>得标积分：{w.win_points}</div>

@@ -1,47 +1,51 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { supabase, db } from '../lib/supabase'
+import { db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
+import { getPublicItemsCached, getMyBidsCached } from '../lib/prefetch'
 
 export default function MyBids() {
   const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
   const [bids, setBids] = useState([])
+  const [loading, setLoading] = useState(true)
   const isAdmin = employee?.role === 'admin'
 
   useEffect(() => {
     refreshEmployee()
-    loadBids()
+    if (employee?.id) loadBids()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [employee?.id])
 
   const loadBids = async () => {
-    const { data: bidRows } = await supabase
-      .from('auction_bids')
-      .select('*')
-      .eq('employee_id', employee.id)
-      .order('created_at', { ascending: false })
+    // 出价与商品信息并行；两者都命中首页预热缓存时几乎立刻出结果
+    const itemsPromise = isAdmin
+      ? db.getAdminItems(employee.id)
+      : getPublicItemsCached()
 
-    const list = bidRows || []
-    const ids = [...new Set(list.map((b) => b.item_id))]
+    const [bids, items] = await Promise.all([
+      getMyBidsCached(employee?.id),
+      itemsPromise
+    ])
+
     const itemMap = {}
+    ;(items || []).forEach((it) => { itemMap[it.id] = it })
+    const toRows = (list) => (list || []).map((b) => ({ ...b, item: itemMap[b.item_id] }))
 
-    if (ids.length > 0) {
-      let items = []
-      if (isAdmin) {
-        items = (await db.getAdminItems(employee.id)).filter((it) => ids.includes(it.id))
-      } else {
-        const { data } = await supabase
-          .from('auction_items_public')
-          .select('*')
-          .in('id', ids)
-        items = data || []
+    // 先用缓存立刻显示
+    setBids(toRows(bids))
+    setLoading(false)
+
+    // 再后台刷新一次，保证刚出价 / 撤销后回到本页看到的是最新金额
+    if (!isAdmin && employee?.id) {
+      try {
+        const fresh = await getMyBidsCached(employee.id, { force: true })
+        setBids(toRows(fresh))
+      } catch {
+        // 刷新失败时保留缓存结果
       }
-      items.forEach((it) => { itemMap[it.id] = it })
     }
-
-    setBids(list.map((b) => ({ ...b, item: itemMap[b.item_id] })))
   }
 
   const itemLabel = (item) =>
@@ -62,7 +66,9 @@ export default function MyBids() {
         </div>
       </div>
 
-      {bids.length === 0 ? (
+      {loading ? (
+        <div className="empty">加载中...</div>
+      ) : bids.length === 0 ? (
         <div className="empty">暂无出价记录</div>
       ) : (
         bids.map((b) => (

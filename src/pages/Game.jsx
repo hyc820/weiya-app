@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { supabase } from '../lib/supabase'
+import { supabase, db } from '../lib/supabase'
 import { GAMES, GAME_COMPLETION_BONUS } from '../lib/games'
 
 export default function Game() {
@@ -21,15 +21,16 @@ export default function Game() {
   }, [])
 
   const loadCompleted = async () => {
-    const { data } = await supabase
-      .from('game_record')
-      .select('game_name')
-      .eq('employee_id', employee.id)
-    const next = {}
-    ;(data || []).forEach((r) => {
-      next[r.game_name] = (next[r.game_name] || 0) + 1
-    })
-    setCounts(next)
+    try {
+      const data = await db.getMyGameRecords()
+      const next = {}
+      ;(data || []).forEach((r) => {
+        next[r.game_name] = (next[r.game_name] || 0) + 1
+      })
+      setCounts(next)
+    } catch (e) {
+      // 忽略
+    }
   }
 
   return (

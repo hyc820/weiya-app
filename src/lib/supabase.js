@@ -5,13 +5,46 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://your-project.supabase.co'
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'your-anon-key'
 
+// 会话令牌：登录后由服务端签发，随每个请求通过 x-session-token 头传递。
+// 数据库侧的 RPC 会据此校验「调用者是否就是他声称的身份」，
+// 避免匿名用户直接冒充管理员或他人。
+const authState = { token: '' }
+
+export const setSessionToken = (token) => {
+  authState.token = token || ''
+  try {
+    if (token) localStorage.setItem('weiya_token', token)
+    else localStorage.removeItem('weiya_token')
+  } catch (e) {
+    // localStorage 不可用（隐私模式）时忽略
+  }
+}
+
+export const getSessionToken = () => authState.token
+
+// 启动时恢复令牌
+try {
+  authState.token = localStorage.getItem('weiya_token') || ''
+} catch (e) {
+  authState.token = ''
+}
+
 // 统一请求超时：现场网络/数据库抖动时让请求快速失败并提示重试，
 // 避免请求无限挂起导致「登录一直转圈无法登录」「数钱大作战卡住」。
+// 同时在每个请求发出前注入最新会话令牌：
+// 不能依赖 createClient 初始化时的 headers —— 那时尚未登录，令牌为空且不会更新。
 const REQUEST_TIMEOUT_MS = 20000
-const fetchWithTimeout = (url, options) => {
+const fetchWithTimeout = (url, options = {}) => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer))
+  let headers = options.headers
+  try {
+    headers = new Headers(options.headers || {})
+    if (authState.token) headers.set('x-session-token', authState.token)
+  } catch (e) {
+    headers = options.headers
+  }
+  return fetch(url, { ...options, headers, signal: controller.signal }).finally(() => clearTimeout(timer))
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -124,20 +157,40 @@ export const db = {
     return data.publicUrl
   },
 
-  // 创建竞标商品（isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍；isSealed 为暗标）
-  createAuctionItem: async (name, basePoints, startTime, endTime, isBlind = false, isTrial = false, imageUrl = null, isSealed = false) => {
+  // 创建竞标商品（无结束时间，现场由主持人控场；isBlind 为 true 时自动分配盲盒编号；isTrial 为试拍；isSealed 为暗标；seq 为拍品序号；deposit 为公开品定金）
+  createAuctionItem: async (name, basePoints, startTime, isBlind = false, isTrial = false, imageUrl = null, isSealed = false, seq = null, deposit = 0) => {
     const { data, error } = await supabase.rpc('create_auction_item', {
       p_name: name,
       p_base: basePoints,
       p_start: startTime,
-      p_end: endTime,
       p_is_blind: isBlind,
       p_is_trial: isTrial,
       p_image_url: imageUrl,
-      p_is_sealed: isSealed
+      p_is_sealed: isSealed,
+      p_seq: seq,
+      p_deposit: deposit
     })
     if (error) throw error
     return data
+  },
+
+  // 点「想要」交定金（仅公开品，冻结定金获得出价资格，不可取消）
+  wantItem: async (employeeId, itemId) => {
+    const { data, error } = await supabase.rpc('want_item', {
+      p_item_id: itemId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return (data && data[0]) || null
+  },
+
+  // 查询我交过定金的拍品（item_id 列表）
+  getMyDeposits: async (employeeId) => {
+    const { data, error } = await supabase.rpc('get_my_deposits', {
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return data || []
   },
 
   // 撤销本人出价（每件拍品仅一次，暗标不可撤销）
@@ -652,5 +705,174 @@ export const db = {
     })
     if (error) throw error
     return data
+  },
+
+  // ===== 安全加固后新增：替代前端直连表（表已对匿名关闭） =====
+
+  // 退出登录：作废服务端会话令牌
+  logoutSession: async () => {
+    try {
+      await supabase.rpc('logout_session')
+    } catch (e) {
+      // 忽略：本地令牌仍会清除
+    }
+  },
+
+  // 修改管理口令
+  changeSecurityPin: async (oldPin, newPin) => {
+    const { data, error } = await supabase.rpc('change_security_pin', {
+      p_old_pin: oldPin,
+      p_new_pin: newPin
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 员工列表（管理员/关主）
+  getEmployeesList: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_employees_list', { p_operator_id: operatorId })
+    if (error) throw error
+    return data || []
+  },
+
+  // 强制指定员工退出登录
+  kickEmployeeSessions: async (operatorId, employeeId) => {
+    const { data, error } = await supabase.rpc('kick_employee_sessions', {
+      p_operator_id: operatorId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return data
+  },
+
+  // 清空除本人外的全部登录态
+  kickAllSessions: async (operatorId) => {
+    const { data, error } = await supabase.rpc('kick_all_sessions', { p_operator_id: operatorId })
+    if (error) throw error
+    return data
+  },
+
+  // 按工号查单个员工（关主扫码）
+  getEmployeeByNo: async (operatorId, employeeNo) => {
+    const { data, error } = await supabase.rpc('get_employee_by_no', {
+      p_operator_id: operatorId,
+      p_employee_no: employeeNo
+    })
+    if (error) throw error
+    return (data && data[0]) || null
+  },
+
+  // 按 ID 查单个员工
+  getEmployeeById: async (operatorId, employeeId) => {
+    const { data, error } = await supabase.rpc('get_employee_by_id', {
+      p_operator_id: operatorId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return (data && data[0]) || null
+  },
+
+  // 全部积分记录（管理员）
+  getPointHistoryList: async (operatorId, limit = 1000) => {
+    const { data, error } = await supabase.rpc('get_point_history_list', {
+      p_operator_id: operatorId,
+      p_limit: limit
+    })
+    if (error) throw error
+    return data || []
+  },
+
+  // 我的积分记录
+  getMyPointHistory: async (limit = 500) => {
+    const { data, error } = await supabase.rpc('get_my_point_history', { p_limit: limit })
+    if (error) throw error
+    return data || []
+  },
+
+  // 我的全部出价
+  getMyBids: async () => {
+    const { data, error } = await supabase.rpc('get_my_bids')
+    if (error) throw error
+    return data || []
+  },
+
+  // 我对某件拍品的有效出价
+  getMyBidForItem: async (itemId) => {
+    const { data, error } = await supabase.rpc('get_my_bid_for_item', { p_item_id: itemId })
+    if (error) throw error
+    return (data && data[0]) || null
+  },
+
+  // 进行中拍品的出价开关状态（已叠加全场总开关）
+  getBidOpenMap: async () => {
+    const { data, error } = await supabase.rpc('get_bid_open_map')
+    if (error) throw error
+    const map = {}
+    ;(data || []).forEach((row) => { map[row.item_id] = row.bid_open })
+    return map
+  },
+
+  // 全场出价总开关状态
+  getBidGlobalOpen: async () => {
+    const { data, error } = await supabase.rpc('get_bid_global_open')
+    if (error) throw error
+    return data !== false
+  },
+
+  // 管理员：切换全场出价总开关（开启时所有进行中拍品复位为允许出价）
+  setBidGlobalOpen: async (open) => {
+    const { data, error } = await supabase.rpc('set_bid_global_open', { p_open: open })
+    if (error) throw error
+    return data
+  },
+
+  // 管理员：开放 / 暂停出价
+  setBidOpen: async (itemId, open) => {
+    const { data, error } = await supabase.rpc('set_bid_open', { p_item_id: itemId, p_open: open })
+    if (error) throw error
+    return data
+  },
+
+  // 我的游戏记录
+  getMyGameRecords: async () => {
+    const { data, error } = await supabase.rpc('get_my_game_records')
+    if (error) throw error
+    return data || []
+  },
+
+  // 全部游戏记录（管理员/关主）
+  getGameRecordList: async (operatorId, limit = 500) => {
+    const { data, error } = await supabase.rpc('get_game_record_list', {
+      p_operator_id: operatorId,
+      p_limit: limit
+    })
+    if (error) throw error
+    return data || []
+  },
+
+  // 某员工的游戏记录
+  getGameRecordByEmployee: async (operatorId, employeeId) => {
+    const { data, error } = await supabase.rpc('get_game_record_by_employee', {
+      p_operator_id: operatorId,
+      p_employee_id: employeeId
+    })
+    if (error) throw error
+    return data || []
+  },
+
+  // 活动公告（公开）
+  getAnnouncements: async () => {
+    const { data, error } = await supabase.rpc('get_announcements_public')
+    if (error) throw error
+    return data || []
+  },
+
+  // 活动公告（管理员，含未启用）
+  getAnnouncementsAdmin: async (operatorId) => {
+    const { data, error } = await supabase.rpc('get_announcements_admin', {
+      p_operator_id: operatorId
+    })
+    if (error) throw error
+    return data || []
   }
 }

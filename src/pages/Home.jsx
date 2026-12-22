@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBrand, brandText } from '../context/BrandContext'
 import { supabase, db } from '../lib/supabase'
+import { getPublicItemsCached, getMyBidsCached } from '../lib/prefetch'
 
 export default function Home() {
   const { employee, logout, refreshEmployee } = useAuth()
@@ -15,6 +16,8 @@ export default function Home() {
     refreshEmployee()
     loadAnnouncements()
     loadGameStatus()
+    // 首页预热拍品列表（不依赖登录身份）
+    getPublicItemsCached().catch(() => {})
     const timer = setInterval(() => {
       if (document.hidden) return
       refreshEmployee()
@@ -35,6 +38,12 @@ export default function Home() {
     }
   }, [employee?.role])
 
+  // 身份就绪后预热「我的出价」，点进去时可直接出数据
+  useEffect(() => {
+    if (!employee?.id || employee.role === 'admin') return
+    getMyBidsCached(employee.id).catch(() => {})
+  }, [employee?.id, employee?.role])
+
   const loadGameStatus = async () => {
     try {
       const s = await db.getCurrentGameSession()
@@ -45,12 +54,12 @@ export default function Home() {
   }
 
   const loadAnnouncements = async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-    setAnnouncements(data || [])
+    try {
+      const data = await db.getAnnouncements()
+      setAnnouncements(data || [])
+    } catch (e) {
+      setAnnouncements([])
+    }
   }
 
   const isAdmin = employee?.role === 'admin'

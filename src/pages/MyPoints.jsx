@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { supabase } from '../lib/supabase'
+import { supabase, db } from '../lib/supabase'
 
 export default function MyPoints() {
   const { employee, refreshEmployee } = useAuth()
   const navigate = useNavigate()
   const [history, setHistory] = useState([])
+  const [loading, setLoading] = useState(true)
 
   const available = (employee?.current_points || 0) - (employee?.locked_points || 0)
 
@@ -21,12 +22,13 @@ export default function MyPoints() {
   }, [])
 
   const loadHistory = async () => {
-    const { data } = await supabase
-      .from('point_history')
-      .select('*')
-      .eq('employee_id', employee.id)
-      .order('created_at', { ascending: false })
-    setHistory(data || [])
+    try {
+      const data = await db.getMyPointHistory()
+      setHistory(data || [])
+    } catch (e) {
+      setHistory([])
+    }
+    setLoading(false)
   }
 
   return (
@@ -58,7 +60,9 @@ export default function MyPoints() {
       {/* 积分明细 */}
       <div className="card">
         <h3 style={{ marginBottom: 12, fontSize: 16 }}>积分明细</h3>
-        {history.length === 0 ? (
+        {loading ? (
+          <div className="empty">加载中...</div>
+        ) : history.length === 0 ? (
           <div className="empty">暂无积分记录</div>
         ) : (
           history.map((h) => (

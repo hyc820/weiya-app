@@ -24,6 +24,7 @@ export default function Danmaku() {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+  const [loading, setLoading] = useState(true)
 
   const afterRef = useRef(null)
   const listRef = useRef(null)
@@ -37,6 +38,7 @@ export default function Danmaku() {
     const load = async () => {
       try {
         const rows = await db.getDanmaku(afterRef.current, 50)
+        setLoading(false)
         if (cancelled || !rows.length) return
         afterRef.current = Number(rows[rows.length - 1].id)
         setMessages((prev) => {
@@ -46,6 +48,7 @@ export default function Danmaku() {
         })
       } catch {
         // 网络抖动时保留上一帧
+        setLoading(false)
       }
     }
 
@@ -332,7 +335,9 @@ export default function Danmaku() {
       <div className="dm-tip">实名发送，全公司可见 · 每条最多 {MAX_LEN} 字，{COOLDOWN} 秒内限发 1 条</div>
 
       <div className="dm-list" ref={listRef} onScroll={onScroll}>
-        {messages.length === 0 ? (
+        {loading ? (
+          <div className="dm-empty">加载中...</div>
+        ) : messages.length === 0 ? (
           <div className="dm-empty">
             还没有人发弹幕<br />来抢第一条吧 👋
           </div>

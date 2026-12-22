@@ -20,11 +20,7 @@ export default function GameMaster() {
 
   // 查找员工
   const findEmployee = async (empNo) => {
-    const { data } = await supabase
-      .from('employees')
-      .select('*')
-      .eq('employee_no', empNo.trim().toUpperCase())
-      .single()
+    const data = await db.getEmployeeByNo(employee.id, empNo.trim().toUpperCase())
     if (data) {
       setTarget(data)
       setCompletedGames(await loadCompletedGames(data.id))
@@ -39,11 +35,7 @@ export default function GameMaster() {
 
   // 查询该员工已完成的游戏
   const loadCompletedGames = async (empId) => {
-    const { data } = await supabase
-      .from('game_record')
-      .select('*')
-      .eq('employee_id', empId)
-      .order('created_at', { ascending: false })
+    const data = await db.getGameRecordByEmployee(employee.id, empId)
     return data || []
   }
 
@@ -118,12 +110,7 @@ export default function GameMaster() {
         `✅ ${target.name} 获得 ${points} 积分！` +
         (bonus > 0 ? ` 🎉 6 个游戏全部完成，额外获得 ${bonus} 分通关奖励！` : '')
       )
-      const { data } = await supabase
-        .from('employees')
-        .select('*')
-        .eq('id', target.id)
-        .single()
-      setTarget(data)
+      setTarget(await db.getEmployeeById(employee.id, target.id))
       setCompletedGames(await loadCompletedGames(target.id))
       setSelectedGame('')
     } catch (e) {
@@ -147,12 +134,7 @@ export default function GameMaster() {
     try {
       const msg = await db.revokeGamePoint(rec.id, employee.id)
       setMessage('✅ ' + msg)
-      const { data } = await supabase
-        .from('employees')
-        .select('*')
-        .eq('id', target.id)
-        .single()
-      setTarget(data)
+      setTarget(await db.getEmployeeById(employee.id, target.id))
       setCompletedGames(await loadCompletedGames(target.id))
       setSelectedGame('')
     } catch (e) {
@@ -235,23 +217,11 @@ export default function GameMaster() {
       ) : (
         <>
           <div className="card" style={{ background: '#E8F5E9' }}>
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
               <div style={{ fontSize: 36, marginRight: 12 }}>👤</div>
               <div>
                 <div style={{ fontSize: 18, fontWeight: 600 }}>{target.name}</div>
                 <div style={{ color: '#5A6069' }}>{target.department} · {target.employee_no}</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: 13, color: '#6B7280' }}>目前积分</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#C2410C' }}>{target.current_points}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 13, color: '#6B7280' }}>可用积分</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#0F7B5F' }}>
-                  {target.current_points - target.locked_points}
-                </div>
               </div>
             </div>
           </div>
@@ -288,14 +258,6 @@ export default function GameMaster() {
             </div>
           )}
 
-          {assignedGame && (
-            <div className="card" style={{ background: '#F3E8FF', border: '1px solid #E9D5FF' }}>
-              <div style={{ fontSize: 13, color: '#7C3AED', fontWeight: 600 }}>本关主负责游戏</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#6D28D9', marginTop: 2 }}>{assignedGame.name}</div>
-              <div style={{ fontSize: 13, color: '#8B5CF6', marginTop: 2 }}>直接选择下方加分档位，无需再选游戏</div>
-            </div>
-          )}
-
           {activeGame && (() => {
             const used = attemptsOf(activeGame.name)
             const done = used >= 2
@@ -303,7 +265,19 @@ export default function GameMaster() {
               <div className="card">
                 <h3 style={{ marginBottom: 12 }}>
                   {activeGame.name} · 选择加分
-                  <span style={{ fontSize: 13, color: '#6B7280', fontWeight: 400, marginLeft: 8 }}>已参加 {used}/2</span>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      marginLeft: 8,
+                      padding: '3px 8px',
+                      borderRadius: 999,
+                      background: done ? '#FEE2E2' : '#F3F4F6',
+                      color: done ? '#DC2626' : '#6B7280'
+                    }}
+                  >
+                    {done ? `已达上限 ${used}/2` : `已参加 ${used}/2`}
+                  </span>
                 </h3>
                 <div className="btn-grid">
                   {activeGame.options.map((o) => (
@@ -312,13 +286,14 @@ export default function GameMaster() {
                       className="btn btn-success"
                       disabled={done || adding}
                       onClick={() => handleAddPoint(o.points)}
+                      style={done ? { background: '#d1d5db', color: '#9ca3af', boxShadow: 'none', cursor: 'not-allowed' } : undefined}
                     >
                       {adding ? '加分中…' : `+${o.points} 分 · ${o.label}`}
                     </button>
                   ))}
                 </div>
                 {done && (
-                  <p style={{ fontSize: 13, color: '#6B7280', marginTop: 8 }}>本员工该项目已完成 2 次，不可再加分。</p>
+                  <p style={{ fontSize: 13, color: '#DC2626', marginTop: 8, fontWeight: 600 }}>本员工该项目已完成 2 次，不可再加分。</p>
                 )}
               </div>
             )

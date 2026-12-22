@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { supabase, db } from '../lib/supabase'
+import { db } from '../lib/supabase'
 import { adminItemLabel } from '../lib/itemName'
+import { getPublicItemsCached } from '../lib/prefetch'
 
 export default function Auction() {
   const navigate = useNavigate()
   const { employee } = useAuth()
   const [items, setItems] = useState([])
+  const [bidOpenMap, setBidOpenMap] = useState({})
+  // 我已交定金的拍品（爱心红/灰用）
+  const [myDepositIds, setMyDepositIds] = useState({})
   const [stage, setStage] = useState(null)
   const [showSettled, setShowSettled] = useState(false)
+  const [loading, setLoading] = useState(true)
   const isAdmin = employee?.role === 'admin'
 
   useEffect(() => {
     loadItems()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employee?.id])
+
+  // 员工身份就绪后立刻读取「我交过定金的拍品」，避免等下一轮轮询才显示红心
+  useEffect(() => {
+    if (!employee?.id || isAdmin) return
+    loadMyDeposits()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employee?.id, isAdmin])
 
   // 同步大屏“当前拍品”，主持人换品后几秒内自动更新
   useEffect(() => {
@@ -25,14 +38,14 @@ export default function Auction() {
     }, 5000)
     const listTimer = setInterval(() => {
       if (document.hidden) return
-      loadItems()
+      loadItems(true)
     }, 15000)
     return () => {
       clearInterval(stageTimer)
       clearInterval(listTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin])
+  }, [isAdmin, employee?.id])
 
   const loadStage = async () => {
     try {
@@ -42,20 +55,43 @@ export default function Auction() {
     }
   }
 
-  const loadItems = async () => {
+  // 我交过定金的拍品（用于列表红心）
+  const loadMyDeposits = async () => {
+    if (!employee?.id) return
+    try {
+      const list = await db.getMyDeposits(employee.id)
+      const m = {}
+      ;(list || []).forEach((d) => { m[d.item_id] = true })
+      setMyDepositIds(m)
+    } catch {
+      // 查询失败时按未交定金显示，不阻塞列表
+    }
+  }
+
+  const loadItems = async (force = false) => {
     if (isAdmin) {
       try {
         setItems(await db.getAdminItems(employee.id))
       } catch (e) {
         setItems([])
       }
+      setLoading(false)
       return
     }
-    const { data } = await supabase
-      .from('auction_items_public')
-      .select('*')
-      .order('created_at', { ascending: false })
-    setItems(data || [])
+    // 拍品、出价开关、我的定金三个请求并行；拍品优先命中首页预热缓存
+    const [items, openMap, deposits] = await Promise.all([
+      getPublicItemsCached({ force }),
+      db.getBidOpenMap().catch(() => null),
+      employee?.id ? db.getMyDeposits(employee.id).catch(() => null) : Promise.resolve(null)
+    ])
+    setItems(items || [])
+    if (openMap) setBidOpenMap(openMap)
+    if (deposits) {
+      const m = {}
+      deposits.forEach((d) => { m[d.item_id] = true })
+      setMyDepositIds(m)
+    }
+    setLoading(false)
   }
 
   const current = stage?.mode === 'active' ? stage.item : null
@@ -73,7 +109,7 @@ export default function Auction() {
     if (a.status === 'settled') {
       return new Date(b.settled_at || 0) - new Date(a.settled_at || 0)
     }
-    return new Date(a.created_at || 0) - new Date(b.created_at || 0)
+    return (a.seq ?? Number.MAX_SAFE_INTEGER) - (b.seq ?? Number.MAX_SAFE_INTEGER)
   })
   const openItems = orderedItems.filter((item) => item.status !== 'settled')
   const settledItems = orderedItems.filter((item) => item.status === 'settled')
@@ -93,7 +129,7 @@ export default function Auction() {
           border: isCurrent ? '2px solid #FF6B35' : undefined,
           opacity: isSettled ? 0.72 : 1
         }}
-        onClick={() => navigate(`/bid?id=${item.id}`)}
+        onClick={() => navigate(`/bid/${item.id}`)}
       >
         <div style={{ position: 'relative', background: '#F3F4F6' }}>
           {item.image_url ? (
@@ -117,15 +153,35 @@ export default function Auction() {
               未开始
             </span>
           )}
+          {item.status === 'active' && bidOpenMap[item.id] === false && (
+            <span style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(180,83,9,.9)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '3px 7px', borderRadius: 999 }}>
+              ⏳ 待开放出价
+            </span>
+          )}
+          {item.seq != null && (
+            <span style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(17,24,39,.72)', color: '#fff', fontSize: 12, fontWeight: 700, minWidth: 24, textAlign: 'center', padding: '3px 6px', borderRadius: 999 }}>
+              #{item.seq}
+            </span>
+          )}
         </div>
         <div style={{ padding: '10px 12px 12px' }}>
           <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35, height: 38, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
             {isAdmin ? adminItemLabel(item) : item.item_name}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-            <span style={{ fontSize: 12, color: '#6B7280' }}>起标 {item.base_points} 分</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: isSettled || item.status === 'pending' ? '#6B7280' : '#FF6B35' }}>
-              {isSettled ? '已结标' : item.status === 'pending' ? '未开始' : '出价 →'}
+          {!item.is_sealed && !item.is_trial && item.deposit > 0 && (() => {
+            const mine = !isAdmin && item.status === 'active' && myDepositIds[item.id]
+            return (
+              <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexWrap: 'wrap' }}>
+                <span style={{ color: mine ? '#E11D48' : '#9CA3AF', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {mine ? '❤️' : '🤍'} {item.want_count || 0} 人想要
+                </span>
+              </div>
+            )
+          })()}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <span style={{ fontSize: 11, color: '#6B7280', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>起标 {item.base_points} 分{item.deposit > 0 ? ` · 定金 ${item.deposit}` : ''}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap', color: isSettled || item.status === 'pending' ? '#6B7280' : '#FF6B35' }}>
+              {isSettled ? '已结标' : item.status === 'pending' ? '未开始' : (bidOpenMap[item.id] === false ? '待开放' : '出价 →')}
             </span>
           </div>
         </div>
@@ -157,7 +213,7 @@ export default function Auction() {
             </div>
           </div>
           <button
-            onClick={() => navigate(`/bid?id=${current.id}`)}
+            onClick={() => navigate(`/bid/${current.id}`)}
             style={{ flexShrink: 0, background: '#fff', color: '#C2410C', border: 'none', borderRadius: 8, padding: '8px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
           >
             去出价
@@ -166,7 +222,9 @@ export default function Auction() {
       )}
 
       <div style={{ padding: 12 }}>
-        {openItems.length === 0 ? (
+        {loading ? (
+          <p style={{ textAlign: 'center', color: '#6B7280', padding: '32px 0' }}>加载中...</p>
+        ) : openItems.length === 0 ? (
           <p style={{ textAlign: 'center', color: '#6B7280', padding: '32px 0' }}>暂无进行中的拍品</p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
